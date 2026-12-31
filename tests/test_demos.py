@@ -112,6 +112,17 @@ def testFirstLayerIsOnTop(layersDemo):
     assert image.pixelColor(position).name() == layers.COLORS[2]
 
 
+def testClickSelectsTheSquareOnTop(layersDemo):
+    layersDemo.backend.select(2)
+    layersDemo.click("nameBox")
+    layersDemo.click("square0", 150, 150)  # The square 1 is below this point.
+    assert layersDemo.backend.selected == 0
+    assert not layersDemo.find("nameBox").hasActiveFocus()
+    layersDemo.click("visibleBox0", 14)
+    layersDemo.click("square0", 150, 150)
+    assert layersDemo.backend.selected == 1  # A hidden square lets the click through.
+
+
 def testHiddenLayerIsNotShown(layersDemo):
     layersDemo.click("visibleBox1", 14)
     assert not layersDemo.find("square1").isVisible()
