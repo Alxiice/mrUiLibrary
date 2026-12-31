@@ -185,6 +185,16 @@ skipped.
 
 A plugin can use the same fixtures in its own tests: see `testing.py`.
 
+## Type checking
+
+[Pyright](https://github.com/microsoft/pyright), which is also in VS Code's Pylance, checks the
+types of the library, and finds the imports and the variables that nothing uses. It does not check
+the example and the tests. It is installed with the tools of the tests:
+
+```
+example/venv/Scripts/python -m pyright
+```
+
 ## Licence
 
 mrUiLibrary is released under the [Mozilla Public License 2.0](LICENSE).

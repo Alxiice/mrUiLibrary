@@ -118,7 +118,7 @@ class Editor(QProcess):
 
     def showError(self, details):
         """Show why the editor has stopped, in Meshroom's own dialog."""
-        from meshroom.ui.scene import Message
+        from meshroom.ui.scene import Message  # pyright: ignore[reportMissingImports]
         _getScene().error.emit(Message(self.node.nodeType, "The editor has stopped.", details))
 
     def _readIdentity(self, node):
