@@ -183,6 +183,24 @@ def testTextBoxKeepsTheKeysOfTheShortcuts(demo):
     assert demo.backend.color == "#d9534f"
 
 
+@pytest.mark.parametrize("key, shown", [(Qt.Key_Return, "b"), (Qt.Key_Escape, "a")])
+def testTextBoxUsesItsKeysBeforeTheShortcuts(openQml, key, shown):
+    window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\n"
+                     "property int uses: 0\n"
+                     "title: `${box.shown} ${uses}`\n"
+                     "TextBox { id: box; shown: 'a'; onSubmitted: text => shown = text }\n"
+                     "Shortcut { sequences: ['Return', 'Enter', 'Escape']; onActivated: uses++ }\n"
+                     "Component.onCompleted: box.forceActiveFocus() }")
+    window.requestActivate()
+    assert QTest.qWaitForWindowActive(window)
+    QTest.qWait(1)  # The box selects its text.
+    QTest.keyClick(window, Qt.Key_B)
+    QTest.keyClick(window, key)  # Applies or cancels the text, and leaves the box.
+    assert window.title() == f"{shown} 0"
+    QTest.keyClick(window, key)  # The box no longer has the keyboard.
+    assert window.title() == f"{shown} 1"
+
+
 @pytest.mark.parametrize("name", [
     "undoButton", "visibleBox", "square", "topBar", "toolPanel", "settings"])
 def testClickOutsideATextBoxGivesTheKeyboardBack(demo, name):
