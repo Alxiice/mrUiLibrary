@@ -15,6 +15,13 @@ Slider {
     implicitHeight: 28
     opacity: enabled ? 1 : 0.4
 
+    // Without this, Qt ends a drag when any key is released, like the Ctrl of a shortcut.
+    Keys.onReleased: event => event.accepted = mouse.active
+
+    PointHandler {
+        id: mouse
+    }
+
     background: Rectangle {
         x: root.leftPadding
         y: (root.height - height) / 2

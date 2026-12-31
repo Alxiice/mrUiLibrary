@@ -233,6 +233,45 @@ EditorWindow {
             }
 
             Example {
+                name: "SettingRow"
+                description: "Setting with any range. It tells the moves of a drag, then its end. "
+                    + "Clicking its name resets it."
+
+                component Setting: SettingRow {
+                    width: 300
+                    value: defaultValue
+                    onPreviewed: moved => {
+                        value = moved
+                        root.lastAction = `SettingRow: ${moved}...`
+                    }
+                    onEdited: entered => {
+                        value = entered
+                        root.lastAction = `SettingRow: ${entered}`
+                    }
+                }
+
+                Setting {
+                    name: "Roughness"
+                    defaultValue: 0.6
+                }
+
+                Setting {
+                    name: "Height"
+                    from: -1
+                    defaultValue: 0
+                }
+
+                Setting {
+                    name: "Size"
+                    from: 1
+                    to: 200
+                    decimals: 0
+                    defaultValue: 40
+                    enabled: false
+                }
+            }
+
+            Example {
                 name: "TextBox"
                 description: "Enter applies the text. Escape or a click elsewhere cancels it."
 
