@@ -247,9 +247,11 @@ def testErrorOfAClickIsShown(layersDemo, qmlWarnings, capsys):
 
 
 def testErrorOfAThreadIsShown(layersDemo, capsys):
-    thread = threading.Thread(target=layersDemo.backend.fail)
-    thread.start()
-    thread.join()
+    layersDemo.click("failInBackgroundButton")
+    for thread in threading.enumerate():
+        if thread is not threading.main_thread():
+            thread.join(5)
+    QTest.qWait(1)
     assert isOpen(layersDemo, "errorDialog")
     assert "RuntimeError: This error is only a test." in capsys.readouterr().err
 

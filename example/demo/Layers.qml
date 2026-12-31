@@ -51,6 +51,14 @@ EditorWindow {
                 onClicked: root.backend.fail()
             }
 
+            BarButton {
+                objectName: "failInBackgroundButton"
+                text: "Fail in Background"
+                description: "Make an error in the thread of a work"
+                enabled: !root.backend.task.isRunning
+                onClicked: root.backend.failInBackground()
+            }
+
             SaveStatus {
                 objectName: "saveStatus"
                 session: root.session

@@ -83,6 +83,11 @@ class Backend(QObject):
         """Fail like a mistake in the code, to show what the window does."""
         raise RuntimeError("This error is only a test.")
 
+    @Slot()
+    def failInBackground(self) -> None:
+        """Fail in the thread of a work."""
+        self._task.run(lambda report: self.fail(), self._addOnTop)
+
     @Slot(int)
     def select(self, index: int) -> None:
         self._selected = index
