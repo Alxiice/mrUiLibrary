@@ -1,5 +1,10 @@
-"""Tests of the undo stack."""
+"""Tests of the undo stack, alone and in the windows."""
+from PySide6.QtCore import Qt
+
+from demoWindow import DemoWindow
 from mrUiLibrary import UndoStack
+
+REDO = Qt.ControlModifier | Qt.ShiftModifier
 
 
 def testUndoAndRedoGoThroughTheStates(app):
@@ -32,3 +37,28 @@ def testAChangeAfterAnUndoReplacesWhatWasUndone(app):
     assert (stack.state, stack.canRedo()) == ("d", False)
     stack.undo()
     assert stack.state == "a"
+
+
+def testKeysUndoOnlyInTheirWindow(qmlWarnings):
+    red, green, blue = "#d9534f", "#5cb85c", "#2a82da"
+    first, second = DemoWindow("UiDemo_1"), DemoWindow("UiDemo_2")
+
+    def colors():
+        """Return the color on the screen of the square of each window."""
+        return [demo.find("square").property("color").name() for demo in (first, second)]
+
+    first.click(red)
+    second.click(red)
+    second.click(green)
+    assert colors() == [red, green]
+    first.activate()
+    first.press(Qt.Key_Z, Qt.ControlModifier)
+    assert colors() == [blue, green]
+    second.activate()
+    second.press(Qt.Key_Z, Qt.ControlModifier)
+    assert colors() == [blue, red]
+    second.press(Qt.Key_Z, REDO)
+    assert colors() == [blue, green]
+    first.activate()
+    first.press(Qt.Key_Z, REDO)
+    assert colors() == [red, green]
