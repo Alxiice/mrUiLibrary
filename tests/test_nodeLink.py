@@ -36,7 +36,7 @@ class FakeNode:
     def __init__(self, graph):
         self.graph = graph
         self.name = "Node_1"
-        self.attribute = {"image": SimpleNamespace(value="/a.png"),
+        self.attribute = {"image": SimpleNamespace(type="File", value="/a.png"),
                           "data": FakeAttribute('"old"')}.get
 
     def getName(self):
@@ -116,6 +116,20 @@ def testChangedNodeBlocksUntilItIsBack(editor):
     image.value = "/a.png"
     editor._checkNode()
     assert editor.sent == [b"changed\n", b"refused: The node has changed.\n", b"same\n"]
+
+
+def testListIsReadAndItsChangeBlocks(editor):
+    image = editor.node.attribute("image")
+    image.type = "ListAttribute"
+    image.value = [SimpleNamespace(value="/a.png")]  # Meshroom's list holds attributes.
+    editor.start = lambda program, arguments: None
+    editor.waitForStarted = lambda: True
+    editor.launch()
+    content = json.loads(editor.sessionPath.read_text("utf-8"))
+    assert content["inputs"] == {"image": ["/a.png"]}
+    image.value.append(SimpleNamespace(value="/b.png"))
+    editor._checkNode()
+    assert editor.sent == [b"changed\n"]
 
 
 def testDeletedNodeBlocksUntilItIsBack(editor):
