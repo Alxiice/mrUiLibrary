@@ -538,7 +538,7 @@ EditorWindow {
             Example {
                 name: "LoadingCover"
                 description: "Blocks a panel while something loads in it. Here, it takes three "
-                    + "seconds."
+                    + "seconds. The Layers demo has a real one."
 
                 Rectangle {
                     width: 300

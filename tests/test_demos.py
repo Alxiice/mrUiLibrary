@@ -81,17 +81,22 @@ def testLayersAreAddedMovedAndDeleted(layersDemo):
     assert names(layersDemo) == ["Front", "Middle", "Back"]
 
 
-def testWindowIsUsableWhileALayerLoads(layersDemo, monkeypatch):
+def testOnlyThePanelIsBlockedWhileALayerLoads(layersDemo, monkeypatch):
     monkeypatch.setattr(layers.time, "sleep", lambda duration: mayEnd.wait(5))
     mayEnd = threading.Event()
     layersDemo.click("loadButton")
     assert not layersDemo.find("loadButton").property("enabled")
     layersDemo.click("newButton")
-    assert names(layersDemo) == ["Layer 1", "Front", "Middle", "Back"]
+    layersDemo.press(Qt.Key_N)
+    assert names(layersDemo) == ["Front", "Middle", "Back"]
+    layersDemo.click("square1", 150, 150)
+    assert layersDemo.backend.selected == 1
     mayEnd.set()
     while layersDemo.backend.task.isRunning:
         QTest.qWait(1)
-    assert names(layersDemo) == ["Loaded", "Layer 1", "Front", "Middle", "Back"]
+    assert names(layersDemo) == ["Loaded", "Front", "Middle", "Back"]
+    layersDemo.click("newButton")
+    assert names(layersDemo) == ["Layer 1", "Loaded", "Front", "Middle", "Back"]
 
 
 def testLayerIsMovedByDraggingItsRow(layersDemo):

@@ -147,8 +147,8 @@ LoadingCover {
 It cannot go directly in a `ColumnLayout` or another layout: put both in a `Pane`. In a `ToolPanel`,
 set its parent: `ToolPanel { id: tools; LoadingCover { parent: tools; running: ... } }`.
 
-A shader of a plugin can start from a copy of
-[loadingIndicator.frag](qml/MrUiLibrary/shaders/loadingIndicator.frag), which says how to compile it.
+The demo has a short example, [ring.frag](example/demo/shaders/ring.frag), which says how to compile
+it. The compiler, `pyside6-qsb`, needs the `PySide6-Addons` package.
 
 ## Open the window from a node
 
@@ -225,7 +225,7 @@ uv pip install --python example/venv -r pyproject.toml --group dev
 |---|---|
 | `demo.components` | Every component, in its different states |
 | `demo.square` | Tools, settings and undo |
-| `demo.layers` | A list saved in the node, with undo, the dialogs, and a slider that adds one undo step per drag |
+| `demo.layers` | An image editor saved in the node: zoom, layers to drag, undo, dialogs, and a work in the background |
 | `demo.plainWindow` | A window of Qt with its own colors, which only uses some components |
 
 ## Tests
