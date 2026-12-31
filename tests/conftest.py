@@ -11,6 +11,7 @@ os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
 # Python finds the library by the name of its folder, like in a plugin.
 sys.path.insert(0, str(Path(__file__).parents[2]))
+sys.path.insert(0, str(Path(__file__).parents[1] / "example"))
 
 
 @pytest.fixture(scope="session")

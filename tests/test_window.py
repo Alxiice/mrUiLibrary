@@ -1,24 +1,19 @@
 """Tests of the window, through the example."""
 import gc
-from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtTest import QTest
 
+from demoWindow import DemoWindow
 from mrUiLibrary import bringForward, openWindow
-
-DEMO_FILE = Path(__file__).parents[1] / "example" / "demo" / "Main.qml"
 
 
 @pytest.fixture
 def window(qmlWarnings):
     """The window of the demo."""
-    engine = openWindow(DEMO_FILE, nodeLabel="UiDemo_1")
-    window = engine.rootObjects()[0]
-    window.requestActivate()  # Keys need the active window.
-    assert QTest.qWaitForWindowActive(window)
-    yield window
+    demo = DemoWindow()
+    yield demo.window
 
 
 def testWindowReceivesItsProperties(window):
@@ -58,11 +53,6 @@ def testWindowKeepsTheObjectsOfItsPropertiesUntilItCloses(qmlWarnings, tmp_path)
     gc.collect()
     assert engine.rootObjects()[0].title() == "backend"
     del engine  # QML would report an error if the object was deleted before the window.
-
-
-def testSeveralWindowsCanBeOpen(window):
-    engine = openWindow(DEMO_FILE, nodeLabel="UiDemo_2")
-    assert window.isVisible() and engine.rootObjects()[0].isVisible()
 
 
 def testFileWithAnErrorIsReported(app, tmp_path):

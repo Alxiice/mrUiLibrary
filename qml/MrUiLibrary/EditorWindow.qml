@@ -3,11 +3,13 @@ import QtQuick.Controls
 
 /**
  * Window of a plugin, with the dark colors of Meshroom. F11 fills the screen.
+ * Ctrl+Z and Ctrl+Shift+Z use the undo stack of this window, if it has one.
  */
 
 ApplicationWindow {
     id: root
 
+    property var undoStack: null
     property int previousVisibility: Window.Windowed  // Before the full screen.
 
     width: 1280
@@ -47,5 +49,17 @@ ApplicationWindow {
     Shortcut {
         sequence: "F11"
         onActivated: root.toggleFullScreen()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Z"
+        enabled: root.undoStack?.canUndo ?? false
+        onActivated: root.undoStack.undo()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Shift+Z"
+        enabled: root.undoStack?.canRedo ?? false
+        onActivated: root.undoStack.redo()
     }
 }
