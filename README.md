@@ -18,7 +18,7 @@ git submodule add https://github.com/Alxiice/mrUiLibrary.git mrUiLibrary
 ```
 
 The folder must keep the name `mrUiLibrary`, which Python uses to import it. Add
-`PySide6-Essentials` to the dependencies of the plugin.
+`PySide6-Essentials>=6.8` to the dependencies of the plugin.
 
 ## Use
 
