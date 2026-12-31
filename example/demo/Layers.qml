@@ -284,32 +284,15 @@ EditorWindow {
                         }
                     }
 
-                    Label {
-                        text: "Opacity"
-                    }
-
-                    RowLayout {
-                        BarSlider {
-                            id: opacitySlider
-                            objectName: "opacitySlider"
-                            value: root.selectedLayer?.opacity ?? 0
-                            stepSize: 0.01
-                            onMoved: root.backend.previewOpacity(value)
-                            onPressedChanged: {
-                                if (!pressed)
-                                    root.backend.setOpacity(value)
-                            }
-                            Layout.fillWidth: true
-                        }
-
-                        NumberBox {
-                            objectName: "opacityBox"
-                            value: opacitySlider.value
-                            decimals: 2
-                            description: "From 0 to 1"
-                            onEntered: entered => root.backend.setOpacity(entered)
-                            Layout.preferredWidth: 50
-                        }
+                    SettingRow {
+                        name: "Opacity"
+                        nameWidth: 60
+                        value: root.selectedLayer?.opacity ?? 0
+                        defaultValue: 1
+                        onPreviewed: value => root.backend.previewOpacity(value)
+                        onEdited: value => root.backend.setOpacity(value)
+                        Layout.columnSpan: 2
+                        Layout.fillWidth: true
                     }
                 }
             }

@@ -88,7 +88,7 @@ def testLayersCanAllBeDeleted(layersDemo):
 
 
 def testDraggedSliderIsOneUndoStep(layersDemo):
-    slider = layersDemo.find("opacitySlider")
+    slider = layersDemo.find("OpacitySlider")
 
     def position(ratio):
         return slider.mapToScene(QPointF(slider.width() * ratio, 10)).toPoint()

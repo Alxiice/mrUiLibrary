@@ -119,7 +119,6 @@ class Backend(QObject):
 
     @Slot(float)
     def setOpacity(self, opacity: float) -> None:
-        opacity = round(max(0, min(opacity, 1)), 2)
         self._undoStack.add(self._copyAndChange(self._selected, opacity=opacity))
 
     @property
