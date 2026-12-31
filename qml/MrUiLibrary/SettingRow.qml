@@ -36,7 +36,11 @@ RowLayout {
 
     function apply(number: real) {
         edited(round(Math.max(from, Math.min(number, to))))
-        // Goes back to the value, even if the backend has refused the change.
+        showValue()  // Even if the backend has refused the change.
+    }
+
+    /// Put the slider back at the value.
+    function showValue() {
         slider.value = Qt.binding(getSliderValue)
     }
 
@@ -65,9 +69,14 @@ RowLayout {
         origin: Math.max(from, Math.min(0, to))
         stepSize: Math.pow(10, -root.decimals)
         value: root.getSliderValue()
-        onMoved: root.previewed(root.round(value))
+        onMoved: {
+            if (isHeld)
+                root.showValue()
+            else
+                root.previewed(root.round(value))
+        }
         onPressedChanged: {
-            if (!pressed)
+            if (!pressed && !isHeld)
                 root.apply(value)
         }
         onResetRequested: root.apply(root.defaultValue)

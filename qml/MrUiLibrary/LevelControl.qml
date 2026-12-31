@@ -40,8 +40,9 @@ RowLayout {
         stepSize: 0.01
         value: Math.pow(root.value, 1 / 4)
         onMoved: {
-            root.value = Math.max(root.minimum, Math.pow(value, 4))
-            // Goes back to the minimum, even if the value was already there.
+            if (!isHeld)
+                root.value = Math.max(root.minimum, Math.pow(value, 4))
+            // Goes back to the value, or to the minimum if the value was already there.
             value = Qt.binding(() => Math.pow(root.value, 1 / 4))
         }
         onResetRequested: root.value = 1

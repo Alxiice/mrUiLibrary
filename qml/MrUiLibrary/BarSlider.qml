@@ -11,6 +11,11 @@ Slider {
 
     property real origin: (from + to) / 2  // Value where the line starts.
 
+    /// True while the mouse holds the handle without moving it. Qt still changes the value a bit,
+    /// because the mouse is not exactly in the center of the handle: `onMoved` must ignore it, and
+    /// put the value back. The slider cannot, because it would break the binding of `value`.
+    property bool isHeld: false
+
     signal resetRequested()
 
     focusPolicy: Qt.ClickFocus  // Takes the keyboard back from the text boxes.
@@ -21,8 +26,18 @@ Slider {
     // Without this, Qt ends a drag when any key is released, like the Ctrl of a shortcut.
     Keys.onReleased: event => event.accepted = mouse.active
 
+    onPressedChanged: {
+        if (pressed)
+            isHeld = mouse.active && handle.contains(handle.mapFromItem(root, mouse.point.position))
+    }
+
     PointHandler {
         id: mouse
+        onPointChanged: {
+            // A hand moves a little during a click.
+            if (active && Math.abs(point.position.x - point.pressPosition.x) > 2)
+                root.isHeld = false
+        }
     }
 
     TapHandler {

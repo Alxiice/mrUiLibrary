@@ -301,7 +301,38 @@ def testSettingTellsTheMovesOfADragThenItsEnd(setting):
         QTest.mouseMove(setting, findPoint(setting, "HeightSlider", ratio))
     assert setting.findChild(QObject, "HeightBox").property("text") == "-1.0"
     QTest.mouseRelease(setting, Qt.LeftButton, pos=findPoint(setting, "HeightSlider", 0.01))
-    assert setting.title() == "~0.5,~0,~-1,-1"
+    assert setting.title() == "~0,~-1,-1"
+
+
+def findHandle(window, name, offset=0):
+    """Return a point of the handle of a slider, at a distance from its center."""
+    slider = window.findChild(QObject, name)
+    handle = slider.property("handle")
+    return handle.mapToScene(QPointF(handle.width() / 2 + offset, 6)).toPoint()
+
+
+def testClickOnTheHandleChangesNothing(setting):
+    slider = setting.findChild(QObject, "HeightSlider")
+    point = findHandle(setting, "HeightSlider", 4)
+    QTest.mousePress(setting, Qt.LeftButton, pos=point)
+    QTest.mouseMove(setting, point + QPoint(1, 0))  # A hand is never still.
+    QTest.mouseRelease(setting, Qt.LeftButton, pos=point + QPoint(1, 0))
+    assert (setting.title(), slider.property("value")) == ("", 0.5)
+    QTest.keyClick(setting, Qt.Key_Right)  # The next change is not ignored.
+    assert setting.title() == "~0.6,0.6"
+
+
+def testDoubleClickOnTheHandleIsOneChange(setting):
+    QTest.mouseDClick(setting, Qt.LeftButton, pos=findHandle(setting, "HeightSlider", 4))
+    QTest.qWait(1)
+    assert (setting.title(), setting.property("current")) == ("0", 0)
+
+
+def testClickOnTheHandleKeepsTheLevel(demo):
+    demo.click("GainSlider", demo.find("GainSlider").width() * 0.6)
+    value = demo.find("GainBox").property("value")
+    QTest.mouseClick(demo.window, Qt.LeftButton, pos=findHandle(demo.window, "GainSlider", 4))
+    assert demo.find("GainBox").property("value") == value
 
 
 def testKeyReleasedDuringADragDoesNotEndIt(setting):
@@ -311,7 +342,7 @@ def testKeyReleasedDuringADragDoesNotEndIt(setting):
     for ratio in (0.5, 0.01):
         QTest.mouseMove(setting, findPoint(setting, "HeightSlider", ratio))
     QTest.mouseRelease(setting, Qt.LeftButton, pos=findPoint(setting, "HeightSlider", 0.01))
-    assert setting.title() == "~0.5,~0,~-1,-1"  # The same as without the key.
+    assert setting.title() == "~0,~-1,-1"  # The same as without the key.
 
 
 @pytest.mark.parametrize("order", ["value: big ? 150 : 0.5; from: big ? 10 : 0; to: big ? 200 : 1",
