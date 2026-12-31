@@ -5,7 +5,7 @@ import threading
 
 import pytest
 from PySide6.QtCore import QObject, QPointF, Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QGuiApplication
 from PySide6.QtTest import QTest
 
 from demo import layers
@@ -135,6 +135,23 @@ def testChosenColorIsShownThenUndone(layersDemo):
     layersDemo.press(Qt.Key_Z, Qt.ControlModifier)
     assert layersDemo.find("square0").property("color").name() == layers.COLORS[1]
     assert not layersDemo.backend.undoStack.canUndo()
+
+
+def testShortcutsWaitWhileTheColorDialogIsOpen(layersDemo):
+    layersDemo.click("newButton")
+    layersDemo.click("colorField")
+    dialog = layersDemo.window.findChild(QObject, "colorDialog")
+    dialog.setProperty("selectedColor", QColor("#123456"))
+    dialogWindow = QGuiApplication.focusWindow()
+    assert dialogWindow is not layersDemo.window
+    QTest.keyClick(dialogWindow, Qt.Key_Z, Qt.ControlModifier)
+    QTest.keyClick(dialogWindow, Qt.Key_Delete)
+    dialog.reject()
+    assert names(layersDemo) == ["Layer 1", "Front", "Middle", "Back"]
+    assert layersDemo.backend.layers[1]["color"] == layers.COLORS[1]
+    layersDemo.activate()
+    layersDemo.press(Qt.Key_Z, Qt.ControlModifier)
+    assert names(layersDemo) == ["Front", "Middle", "Back"]
 
 
 def testFirstLayerIsOnTop(layersDemo):
