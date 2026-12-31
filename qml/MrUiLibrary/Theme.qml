@@ -20,6 +20,9 @@ QtObject {
     property color title: "#2b2d30"
     property color outline: "#8a8d91"
     property color separator: "#55585c"
+    property color info: "#2a82da"
+    property color warning: "#e08a1e"
+    property color error: "#d9403c"
 
     /// Return the address of an icon, like "undo".
     function getIcon(name: string): url {
