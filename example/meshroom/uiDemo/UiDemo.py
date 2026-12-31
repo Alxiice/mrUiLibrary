@@ -63,7 +63,8 @@ Clicking a button again brings its window forward. Only the Layers demo saves it
 
     def onOpenLayersClicked(self, node) -> None:
         from .nodeLink.launcher import openEditor
-        openEditor(node, "demo.layers", inputs=["background"], saved="layers")
+        openEditor(node, "demo.layers", inputNames=["background"],
+                   savedAttribute="layers")
 
     def onOpenPlainWindowClicked(self, node) -> None:
         from .nodeLink.launcher import openEditor

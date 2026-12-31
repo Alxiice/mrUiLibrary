@@ -9,7 +9,7 @@ Dialog {
     id: root
 
     required property Window window
-    required property bool unsaved
+    required property bool isUnsaved
 
     property bool canLoseChanges: false  // True when the user accepts it.
 
@@ -33,7 +33,7 @@ Dialog {
         target: root.window
 
         function onClosing(close) {
-            if (root.unsaved && !root.canLoseChanges) {
+            if (root.isUnsaved && !root.canLoseChanges) {
                 close.accepted = false
                 root.open()
             }

@@ -109,7 +109,7 @@ shows a complete case.
 | `UnsavedDialog` | Asks before closing a window with unsaved changes |
 | `BlockedDialog` | Blocks the window when the name, the inputs or the saved data of its node change. It asks whether to save the work, then the window reloads |
 | `ErrorDialog` | Shows the errors of Python, which only the console would show |
-| `Theme` | Other colors, like `Theme.active`, and icons, like `Theme.icon("save")` |
+| `Theme` | Other colors, like `Theme.active`, and icons, like `Theme.getIcon("save")` |
 
 A plugin combines them as it wants, with its own components and those of Qt. The components are made
 for dark windows. Without `EditorWindow`, give the window a dark palette.
@@ -195,7 +195,7 @@ class Paint(desc.Node):
 
     def onEditClicked(self, node):
         from .nodeLink.launcher import openEditor  # It needs Qt, which a farm does not have.
-        openEditor(node, "paintLib.editor", inputs=["image"], saved="strokes")
+        openEditor(node, "paintLib.editor", inputNames=["image"], savedAttribute="strokes")
 ```
 
 `openEditor` runs `python -m paintLib.editor <session file>`. This module opens the window as it
@@ -213,7 +213,7 @@ app.exec()
 `session.save(text)` puts a JSON text in the node, then `session.saved` tells that the node has it.
 The project is then modified, but Meshroom gets no undo step, because the window has its own.
 
-The window is attached to the name of the node, to the `inputs` given to `openEditor` and to the saved
+The window is attached to the name of the node, to the inputs given to `openEditor` and to the saved
 data. When one of them changes in Meshroom, `session.nodeState` becomes `changed`, and a
 `BlockedDialog` asks whether to save the work in the node. Then Meshroom starts the window again, with
 the node as it is now. If the change is undone first, the dialog closes and the work continues.

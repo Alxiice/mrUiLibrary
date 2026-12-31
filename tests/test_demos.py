@@ -242,7 +242,7 @@ def testRefusedSaveSaysWhy(layersDemo):
     layersDemo.session.receive("refused: The node is computing.")
     text = layersDemo.find("saveStatus").property("text")
     assert text == "Not saved: The node is computing."
-    assert layersDemo.window.property("unsaved")
+    assert layersDemo.window.property("isUnsaved")
 
 
 def testInvalidLayersAreRefused():

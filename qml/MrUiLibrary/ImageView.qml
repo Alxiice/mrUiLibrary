@@ -16,7 +16,7 @@ Rectangle {
 
     readonly property real zoom: content.scale
     readonly property point offset: Qt.point(content.x, content.y)  // Corner of the image.
-    property bool fitted: true  // True until the user zooms or pans.
+    property bool isFitted: true  // True until the user zooms or pans.
 
     /// Position of the mouse in the view. A tool that drags with another button must update it.
     property point mouse
@@ -30,13 +30,13 @@ Rectangle {
 
     color: "#16181a"
     clip: true
-    onWidthChanged: if (fitted) fit()
-    onHeightChanged: if (fitted) fit()
-    onImageSizeChanged: if (fitted) fit()
+    onWidthChanged: if (isFitted) fit()
+    onHeightChanged: if (isFitted) fit()
+    onImageSizeChanged: if (isFitted) fit()
 
     /// Show the whole image, in the center.
     function fit() {
-        fitted = true
+        isFitted = true
         if (imageSize.width <= 0 || imageSize.height <= 0)
             return  // There is no image yet.
         content.scale = Math.min(width / imageSize.width, height / imageSize.height)
@@ -53,7 +53,7 @@ Rectangle {
         content.x = x - (x - content.x) * scale / zoom
         content.y = y - (y - content.y) * scale / zoom
         content.scale = scale
-        fitted = false
+        isFitted = false
     }
 
     Item {
@@ -89,7 +89,7 @@ Rectangle {
         acceptedButtons: Qt.MiddleButton
         target: content
         dragThreshold: 0
-        onActiveChanged: root.fitted = false
+        onActiveChanged: root.isFitted = false
         // HoverHandler does not follow the mouse during a drag.
         onCentroidChanged: {
             if (active)
