@@ -199,11 +199,18 @@ EditorWindow {
 
             Example {
                 name: "BarSlider"
-                description: "Slider, with a line from its center to the value."
+                description: "Slider, with a line from its center to the value, or from another "
+                    + "origin."
 
                 BarSlider {
                     objectName: "slider"
                     value: 0.7
+                    onMoved: root.lastAction = `BarSlider: ${value.toFixed(2)}`
+                }
+
+                BarSlider {
+                    value: 0.7
+                    origin: 0
                     onMoved: root.lastAction = `BarSlider: ${value.toFixed(2)}`
                 }
 
@@ -222,6 +229,45 @@ EditorWindow {
                     name: "Gamma"
                     minimum: 0.01
                     onValueChanged: root.lastAction = `LevelControl: ${value.toFixed(2)}`
+                }
+            }
+
+            Example {
+                name: "SettingRow"
+                description: "Setting with any range. It tells the moves of a drag, then its end. "
+                    + "Clicking its name resets it."
+
+                component Setting: SettingRow {
+                    width: 300
+                    value: defaultValue
+                    onPreviewed: moved => {
+                        value = moved
+                        root.lastAction = `SettingRow: ${moved}...`
+                    }
+                    onEdited: entered => {
+                        value = entered
+                        root.lastAction = `SettingRow: ${entered}`
+                    }
+                }
+
+                Setting {
+                    name: "Roughness"
+                    defaultValue: 0.6
+                }
+
+                Setting {
+                    name: "Height"
+                    from: -1
+                    defaultValue: 0
+                }
+
+                Setting {
+                    name: "Size"
+                    from: 1
+                    to: 200
+                    decimals: 0
+                    defaultValue: 40
+                    enabled: false
                 }
             }
 

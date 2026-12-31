@@ -11,6 +11,7 @@ LevelControl 1.0 LevelControl.qml
 NumberBox 1.0 NumberBox.qml
 PanelCheckBox 1.0 PanelCheckBox.qml
 SaveStatus 1.0 SaveStatus.qml
+SettingRow 1.0 SettingRow.qml
 TextBox 1.0 TextBox.qml
 ToolPanel 1.0 ToolPanel.qml
 UndoButtons 1.0 UndoButtons.qml

@@ -89,8 +89,9 @@ shows a complete case.
 | `Bar` | Bar at the top or at the bottom of the window |
 | `BarGroup` | Dark frame around the buttons that belong together |
 | `BarButton` | Button with a text, an icon or both, a tooltip and a shortcut |
-| `BarSlider` | Slider, with a line from its center to the value |
+| `BarSlider` | Slider, with a line from its center to the value. `origin` starts the line somewhere else |
 | `LevelControl` | Name, box and slider of a setting that is 1 by default. The name resets it |
+| `SettingRow` | Name, slider and box of a setting, with any range. A drag shows its changes, then makes one undo step. The name resets it |
 | `TextBox`, `NumberBox` | Boxes that Enter applies and Escape cancels |
 | `PanelCheckBox` | Checkbox that is easy to see on the dark panels |
 | `ToolPanel` | Column on the side of the window, for the tools or anything else |

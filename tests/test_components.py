@@ -1,6 +1,6 @@
 """Tests of the components, through the demo."""
 import pytest
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QObject, QPointF, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtTest import QTest
 
@@ -259,3 +259,88 @@ def testFullScreenButton(demo):
     assert demo.find("fullScreenButton").property("highlighted")
     demo.click("fullScreenButton")
     assert demo.window.windowState() == Qt.WindowNoState
+
+
+@pytest.fixture
+def setting(openQml):
+    """A window with a setting, whose title says what the setting does."""
+    window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\n"
+                     "property real current: 0.5\n"
+                     "property var said: []\n"
+                     "title: said.join()\n"
+                     "SettingRow { name: 'Height'; width: 400; from: -1; decimals: 1\n"
+                     "value: current; defaultValue: 0\n"
+                     "onPreviewed: moved => { current = moved; said = [...said, `~${moved}`] }\n"
+                     "onEdited: entered => { if (entered !== 0.9) current = entered\n"
+                     "said = [...said, entered] } } }")
+    window.requestActivate()
+    assert QTest.qWaitForWindowActive(window)
+    window.grabWindow()  # Places the items.
+    yield window
+
+
+def findPoint(window, name, ratio):
+    """Return a point of an item, in the window."""
+    item = window.findChild(QObject, name)
+    return item.mapToScene(QPointF(item.width() * ratio, item.height() / 2)).toPoint()
+
+
+def testSettingTellsTheMovesOfADragThenItsEnd(setting):
+    QTest.mousePress(setting, Qt.LeftButton, pos=findPoint(setting, "HeightSlider", 0.75))
+    for ratio in (0.5, 0.01):
+        QTest.mouseMove(setting, findPoint(setting, "HeightSlider", ratio))
+    assert setting.findChild(QObject, "HeightBox").property("text") == "-1.0"
+    QTest.mouseRelease(setting, Qt.LeftButton, pos=findPoint(setting, "HeightSlider", 0.01))
+    assert setting.title() == "~0.5,~0,~-1,-1"
+
+
+def testKeyReleasedDuringADragDoesNotEndIt(setting):
+    QTest.keyPress(setting, Qt.Key_Control)
+    QTest.mousePress(setting, Qt.LeftButton, pos=findPoint(setting, "HeightSlider", 0.75))
+    QTest.keyRelease(setting, Qt.Key_Control)
+    for ratio in (0.5, 0.01):
+        QTest.mouseMove(setting, findPoint(setting, "HeightSlider", ratio))
+    QTest.mouseRelease(setting, Qt.LeftButton, pos=findPoint(setting, "HeightSlider", 0.01))
+    assert setting.title() == "~0.5,~0,~-1,-1"  # The same as without the key.
+
+
+@pytest.mark.parametrize("order", ["value: big ? 150 : 0.5; from: big ? 10 : 0; to: big ? 200 : 1",
+                                   "from: big ? 10 : 0; to: big ? 200 : 1; value: big ? 150 : 0.5"])
+def testSettingShowsItsValueWhenTheRangeChanges(openQml, order):
+    window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\n"
+                     "property bool big: false\n"
+                     f"SettingRow {{ name: 'Height'; {order} }} }}")
+    slider = window.findChild(QObject, "HeightSlider")
+    for big, value in ((True, 150), (False, 0.5)):
+        window.setProperty("big", big)
+        assert slider.property("value") == value
+
+
+def testSettingIsReset(setting):
+    QTest.mouseClick(setting, Qt.LeftButton, pos=findPoint(setting, "HeightButton", 0.5))
+    assert (setting.title(), setting.property("current")) == ("0", 0)
+
+
+@pytest.mark.parametrize("typed, value", [("0.26", "0.3"), ("-7", "-1"), ("7", "1")])
+def testSettingKeepsTheTypedValueInItsRange(setting, typed, value):
+    QTest.mouseClick(setting, Qt.LeftButton, pos=findPoint(setting, "HeightBox", 0.5))
+    QTest.qWait(1)  # The box selects its text.
+    for character in typed:
+        QTest.keyClick(setting, character)
+    QTest.keyClick(setting, Qt.Key_Return)
+    assert setting.title() == value
+
+
+def testArrowKeysEditTheSetting(setting):
+    setting.findChild(QObject, "HeightSlider").forceActiveFocus()
+    QTest.keyClick(setting, Qt.Key_Right)
+    assert setting.title() == "~0.6,0.6"
+
+
+def testSettingShowsTheValueAgainWhenItsChangeIsRefused(setting):
+    QTest.mouseClick(setting, Qt.LeftButton, pos=findPoint(setting, "HeightBox", 0.5))
+    QTest.qWait(1)  # The box selects its text.
+    for character in "0.9":
+        QTest.keyClick(setting, character)
+    QTest.keyClick(setting, Qt.Key_Return)
+    assert setting.findChild(QObject, "HeightSlider").property("value") == 0.5
