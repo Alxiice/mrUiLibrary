@@ -118,9 +118,7 @@ EditorWindow {
                     height: 200
                     color: shownLayer?.color ?? "black"
                     visible: shownLayer?.visible ?? false
-                    // The slider shows its value before it is released, without an undo step.
-                    opacity: selected && opacitySlider.pressed ? opacitySlider.value
-                                                               : shownLayer?.opacity ?? 0
+                    opacity: shownLayer?.opacity ?? 0
                     border.color: Theme.brightText
                     border.width: selected ? 2 : 0
 
@@ -296,6 +294,7 @@ EditorWindow {
                             objectName: "opacitySlider"
                             value: root.selectedLayer?.opacity ?? 0
                             stepSize: 0.01
+                            onMoved: root.backend.previewOpacity(value)
                             onPressedChanged: {
                                 if (!pressed)
                                     root.backend.setOpacity(value)
