@@ -10,6 +10,7 @@ EditorWindow 1.0 EditorWindow.qml
 ErrorDialog 1.0 ErrorDialog.qml
 ImageView 1.0 ImageView.qml
 LevelControl 1.0 LevelControl.qml
+LoadingIndicator 1.0 LoadingIndicator.qml
 NumberBox 1.0 NumberBox.qml
 PanelCheckBox 1.0 PanelCheckBox.qml
 PanelTitle 1.0 PanelTitle.qml

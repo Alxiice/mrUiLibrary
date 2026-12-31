@@ -103,6 +103,7 @@ shows a complete case.
 | `ToolPanel` | Column on the side of the window, for the tools or anything else |
 | `UndoButtons` | Undo and redo buttons of an undo stack |
 | `TaskProgress` | Text and progress of a `BackgroundTask` |
+| `LoadingIndicator` | Animation of the Meshroom logo, or of another shader |
 | `SaveStatus` | Says whether the node has the current data |
 | `UnsavedDialog` | Asks before closing a window with unsaved changes |
 | `BlockedDialog` | Blocks the window when the name, the inputs or the saved data of its node change. It asks whether to save the work, then the window reloads |

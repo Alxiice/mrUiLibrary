@@ -520,6 +520,22 @@ EditorWindow {
             }
 
             Example {
+                name: "LoadingIndicator"
+                description: "Animation to wait. The second one uses a shader of the demo, with "
+                    + "its own settings."
+
+                LoadingIndicator {}
+
+                LoadingIndicator {
+                    property real thickness: 0.12
+                    property color ringColor: "#e0a33a"
+
+                    loopDuration: 1000
+                    fragmentShader: Qt.resolvedUrl("shaders/ring.frag.qsb")
+                }
+            }
+
+            Example {
                 name: "TaskProgress"
                 description: "Text and progress of a work done in the background. The Layers demo "
                     + "has a real one."
