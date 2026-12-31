@@ -60,4 +60,4 @@ class Backend(QObject):
 
 
 if __name__ == "__main__":
-    sys.exit(runDemo("Square.qml", Backend))
+    sys.exit(runDemo("Square.qml", lambda session: {"backend": Backend()}))

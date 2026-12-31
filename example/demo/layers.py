@@ -1,4 +1,5 @@
-"""Demo that edits a list of layers, with an undo stack. The interface is in Layers.qml."""
+"""Demo that edits a list of layers and saves it in its node. The interface is in Layers.qml."""
+import json
 import sys
 from dataclasses import asdict, dataclass, replace
 from itertools import count
@@ -6,7 +7,7 @@ from itertools import count
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from demo.run import runDemo
-from mrUiLibrary import UndoStack
+from mrUiLibrary import ErrorCatcher, UndoStack
 
 COLORS = ("#2a82da", "#d9534f", "#5cb85c", "#e0a33c")
 
@@ -24,6 +25,18 @@ class Layer:
 START = (Layer("Front", COLORS[1], 0.6), Layer("Middle", COLORS[2]), Layer("Back"))
 
 
+def fromJson(text):
+    """Return the layers of a node, or raise a ValueError."""
+    try:
+        return tuple(Layer(**values) for values in json.loads(text))
+    except TypeError as error:
+        raise ValueError(f"Invalid layers: {error}") from error
+
+
+def toJson(layers):
+    return json.dumps([asdict(layer) for layer in layers])
+
+
 class Backend(QObject):
     """Gives the layers to QML, and keeps each change in the undo stack.
 
@@ -33,11 +46,27 @@ class Backend(QObject):
     layersChanged = Signal()
     selectedChanged = Signal()
 
-    def __init__(self):
+    def __init__(self, session):
         super().__init__()
+        self._session = session
         self._selected = 0  # -1 when there is no layer.
-        self._undoStack = UndoStack(START)
+        self._undoStack = UndoStack(fromJson(session.data) if session.data else START)
+        if not session.data:
+            self._undoStack.resetClean()  # The node does not have the first layers yet.
         self._undoStack.indexChanged.connect(self._onLayersChanged)
+        self._sentLayers = None  # The layers of the last save.
+        session.saved.connect(self._onSaved)
+
+    @Slot()
+    def save(self):
+        """Send the layers to the node."""
+        self._sentLayers = self._layers
+        self._session.save(toJson(self._layers))
+
+    @Slot()
+    def fail(self):
+        """Fail like a mistake in the code, to show what the window does."""
+        raise RuntimeError("This error is only a test.")
 
     @Slot(int)
     def select(self, index):
@@ -94,6 +123,11 @@ class Backend(QObject):
         if layers[index] != self._layers[index]:
             self._undoStack.add(tuple(layers))
 
+    def _onSaved(self):
+        # The layers may have changed since they were sent.
+        if self._layers is self._sentLayers:
+            self._undoStack.setClean()
+
     def _onLayersChanged(self):
         # Undoing can remove the selected layer, or bring back the first one.
         self._selected = min(max(self._selected, 0), len(self._layers) - 1)
@@ -101,6 +135,8 @@ class Backend(QObject):
         self.selectedChanged.emit()
 
     undoStack = Property(QObject, lambda self: self._undoStack, constant=True)
+    background = Property(str, lambda self: self._session.inputs.get("background", "#16181a"),
+                          constant=True)
     colors = Property(list, lambda self: list(COLORS), constant=True)
     layers = Property(list, lambda self: [asdict(layer) for layer in self._layers],
                       notify=layersChanged)
@@ -108,4 +144,5 @@ class Backend(QObject):
 
 
 if __name__ == "__main__":
-    sys.exit(runDemo("Layers.qml", Backend))
+    sys.exit(runDemo("Layers.qml", lambda session: {
+        "backend": Backend(session), "session": session, "errors": ErrorCatcher()}))

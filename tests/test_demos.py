@@ -1,23 +1,34 @@
 """Tests of the demos, except the square, which the other tests use."""
+import json
+import sys
+
 import pytest
 from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtTest import QTest
 
 from demo import layers
 from demoWindow import DemoWindow
+from mrUiLibrary import ErrorCatcher, Session
 from mrUiLibrary.window import QML_FOLDER
 
 
-def openDemo(mainFile, Backend=None):
-    demo = DemoWindow(mainFile=mainFile, Backend=Backend)
+def openDemo(mainFile, **properties):
+    demo = DemoWindow(mainFile=mainFile, **properties)
     demo.window.grabWindow()  # Places the items.
     return demo
 
 
 @pytest.fixture
-def layersDemo(qmlWarnings):
-    """The demo of the layers."""
-    demo = openDemo("Layers.qml", layers.Backend)
+def layersDemo(qmlWarnings, tmp_path, monkeypatch):
+    """The demo of the layers, on a new node."""
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)  # Put back after the test.
+    path = tmp_path / "session.json"
+    path.write_text(json.dumps({"nodeLabel": "UiDemo_1", "data": "",
+                                "inputs": {"background": "#203040"}}))
+    session = Session(path)
+    demo = openDemo("Layers.qml", backend=layers.Backend(session), session=session,
+                    errors=ErrorCatcher())
+    demo.session = session
     yield demo
 
 
@@ -110,6 +121,103 @@ def testHiddenLayerIsNotShown(layersDemo):
 def isOpen(demo, dialog):
     QTest.qWait(300)  # The dialogs open and close with an animation.
     return demo.window.findChild(QObject, dialog).property("visible")
+
+
+def testInputOfTheNodeIsShown(layersDemo):
+    canvas = layersDemo.find("square0").parentItem()
+    assert canvas.property("color").name() == "#203040"
+
+
+def testSaveGivesTheLayersToTheNode(layersDemo, capsys):
+    status = layersDemo.find("saveStatus")
+    layersDemo.click("newButton")
+    assert status.property("text") == "Unsaved changes"
+    layersDemo.press(Qt.Key_S, Qt.ControlModifier)
+    assert (status.property("text"), capsys.readouterr().out) == ("Saving...", "saved\n")
+    layersDemo.session.receive("ok")
+    assert status.property("text") == "Saved"
+    saved = layers.fromJson(layersDemo.session.data)
+    assert [layer.name for layer in saved] == ["Layer 1", "Front", "Middle", "Back"]
+
+
+def testChangeDuringASaveIsUnsaved(layersDemo):
+    layersDemo.click("newButton")
+    layersDemo.click("saveButton")
+    layersDemo.click("newButton")
+    layersDemo.session.receive("ok")
+    assert layersDemo.find("saveStatus").property("text") == "Unsaved changes"
+
+
+def testRefusedSaveSaysWhy(layersDemo):
+    layersDemo.click("newButton")
+    layersDemo.click("saveButton")
+    layersDemo.session.receive("refused: The node is computing.")
+    text = layersDemo.find("saveStatus").property("text")
+    assert text == "Not saved: The node is computing."
+    assert layersDemo.window.property("unsaved")
+
+
+def testInvalidLayersAreRefused():
+    for text in ("{", '[{"size": 1}]', "[1]"):
+        with pytest.raises(ValueError):
+            layers.fromJson(text)
+
+
+def testFirstLayersAreUnsavedOnANewNode(layersDemo):
+    status = layersDemo.find("saveStatus")
+    assert status.property("text") == "Unsaved changes"
+    layersDemo.click("saveButton")
+    layersDemo.session.receive("ok")
+    assert status.property("text") == "Saved"
+
+
+@pytest.mark.parametrize("button, message", [
+    ("saveAndReloadButton", "savedForReload\n"), ("reloadButton", "reload\n")])
+def testChangedNodeAsksWhetherToSaveTheWork(layersDemo, capsys, button, message):
+    layersDemo.session.receive("changed")
+    assert isOpen(layersDemo, "blockedDialog")
+    layersDemo.click(button)
+    assert capsys.readouterr().out == message
+
+
+def testBlockedWindowIgnoresTheKeysUntilItIsFree(layersDemo):
+    layersDemo.session.receive("changed")
+    assert isOpen(layersDemo, "blockedDialog")
+    layersDemo.press("n")
+    assert len(names(layersDemo)) == 3
+    layersDemo.session.receive("same")
+    assert not isOpen(layersDemo, "blockedDialog")
+    layersDemo.press("n")
+    assert len(names(layersDemo)) == 4
+
+
+def testClosingAsksOnlyWithUnsavedChanges(layersDemo):
+    layersDemo.click("newButton")
+    layersDemo.window.close()
+    assert layersDemo.window.isVisible() and isOpen(layersDemo, "unsavedDialog")
+    dialog = layersDemo.window.findChild(QObject, "unsavedDialog")
+    dialog.reject()
+    assert layersDemo.window.isVisible() and not isOpen(layersDemo, "unsavedDialog")
+    layersDemo.window.close()
+    dialog.discarded.emit()
+    assert not layersDemo.window.isVisible()
+
+
+def testSavedWindowClosesWithoutAsking(layersDemo):
+    layersDemo.click("saveButton")
+    layersDemo.session.receive("ok")
+    layersDemo.window.close()
+    assert not layersDemo.window.isVisible()
+
+
+def testErrorOfAClickIsShown(layersDemo, qmlWarnings, capsys):
+    for _ in range(2):  # The same error shows again.
+        layersDemo.click("failButton")
+        assert isOpen(layersDemo, "errorDialog")
+        layersDemo.window.findChild(QObject, "errorDialog").close()
+        assert not isOpen(layersDemo, "errorDialog")
+    assert "RuntimeError: This error is only a test." in capsys.readouterr().err
+    qmlWarnings.clear()  # Qt also reports this error.
 
 
 @pytest.mark.parametrize("button, dialog", [
