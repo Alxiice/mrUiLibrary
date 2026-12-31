@@ -79,7 +79,8 @@ shows a complete case.
 | `openWindow` | Opens the window of a QML file |
 | `createEngine`, `loadWindow` | The two steps of `openWindow`, to add an image provider or anything else to the Qt engine between them |
 | `Session` | What the node gives to the editor, and the save |
-| `ErrorCatcher` | Keeps the last error of Python, for an `ErrorDialog` |
+| `BackgroundTask` | Does a long work in a thread, such as loading textures, while the window stays usable |
+| `ErrorCatcher` | Keeps the last error of Python, for an `ErrorDialog`. It also sees those of threads |
 | `bringForward` | Shows a window above the others |
 | `UndoStack` | Undo and redo. Its `stateChanged` signal says when to show another state |
 
@@ -96,6 +97,7 @@ shows a complete case.
 | `PanelCheckBox` | Checkbox that is easy to see on the dark panels |
 | `ToolPanel` | Column on the side of the window, for the tools or anything else |
 | `UndoButtons` | Undo and redo buttons of an undo stack |
+| `TaskProgress` | Text and progress of a `BackgroundTask` |
 | `SaveStatus` | Says whether the node has the current data |
 | `UnsavedDialog` | Asks before closing a window with unsaved changes |
 | `BlockedDialog` | Blocks the window when the name, the inputs or the saved data of its node change. It asks whether to save the work, then the window reloads |
@@ -104,6 +106,26 @@ shows a complete case.
 
 A plugin combines them as it wants, with its own components and those of Qt. The components are made
 for dark windows. Without `EditorWindow`, give the window a dark palette.
+
+## Work in the background
+
+A long work in a slot freezes the window. A `BackgroundTask` does it in a thread, then gives the
+result back:
+
+```python
+def load(report):  # In the thread: it does not touch the window or the backend.
+    textures = []
+    for index, path in enumerate(paths):
+        report(index / len(paths), f"Loading textures ({index + 1} of {len(paths)})")
+        textures.append(readImage(path))
+    return textures
+
+self._task.run(load, self._showTextures)  # _showTextures receives the list, and can use the window.
+```
+
+`TaskProgress { task: backend.task }` shows the progress. A task does one work at a time: check its
+`isRunning` before `run`, or disable the button. Python only runs one thread at a time: the
+window stays smooth if most of the time is spent in libraries such as NumPy, OpenImageIO or Qt.
 
 ## Open the window from a node
 
