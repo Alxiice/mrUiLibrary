@@ -18,7 +18,8 @@ def openEditor(node, module, inputs=(), saved=None):
     """Open an editor of a node, or bring it forward if it is already open.
 
     module: Python module of the plugin that opens the window, as in `python -m module`.
-    inputs: names of the attributes that the editor reads. It reloads when they change.
+    inputs: names of the attributes that the editor reads. It reloads when they change. They can be
+        lists, but not groups.
     saved: name of the attribute that keeps the data of the editor, a JsonParam. A window that
         saves nothing does not need it.
     """
@@ -29,6 +30,13 @@ def openEditor(node, module, inputs=(), saved=None):
     editor = Editor(node, module, inputs, saved)
     _editors.append(editor)
     editor.launch()
+
+
+def _readValue(attribute):
+    """Return the value of an input. The value of a list in Meshroom is a Qt object."""
+    if attribute.type == "ListAttribute":
+        return [item.value for item in attribute.value]
+    return attribute.value
 
 
 class Editor(QProcess):
@@ -114,7 +122,7 @@ class Editor(QProcess):
         Meshroom resets it, or adds the node again without it after an undo.
         """
         return {"name": node.getName(),
-                "inputs": {name: node.attribute(name).value for name in self.inputNames},
+                "inputs": {name: _readValue(node.attribute(name)) for name in self.inputNames},
                 "data": node.attribute(self.saved).value if self.saved else ""}
 
     def _checkNode(self):
