@@ -39,6 +39,13 @@ def testDisabledTextIsDarker(openQml):
     assert window.title() == "#767676"
 
 
+def testWindowHasTheOtherColorsOfMeshroom(openQml):
+    window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\n"
+                     "title: [palette.alternateBase, palette.mid, palette.shadow, palette.link,\n"
+                     "palette.disabled.highlight, palette.disabled.highlightedText].join() }")
+    assert window.title() == "#2e2f30,#45484c,#000000,#4ea6ff,#505050,#7f7f7f"
+
+
 def testBringForwardRestoresAMinimizedWindow(window):
     window.showMinimized()
     bringForward(window)

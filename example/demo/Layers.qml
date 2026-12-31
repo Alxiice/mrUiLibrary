@@ -114,16 +114,15 @@ EditorWindow {
         task: root.backend.task
     }
 
-    RowLayout {
+    SplitView {
         anchors.fill: parent
-        spacing: 0
 
         ImageView {
             id: view
             objectName: "view"
             imageSize: Qt.size(480, 480)
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            SplitView.fillWidth: true
+            SplitView.minimumWidth: 200
 
             Rectangle {
                 objectName: "canvas"
@@ -173,8 +172,8 @@ EditorWindow {
 
         Pane {
             focusPolicy: Qt.ClickFocus
-            Layout.preferredWidth: 280
-            Layout.fillHeight: true
+            SplitView.preferredWidth: 280
+            SplitView.minimumWidth: 240
 
             ColumnLayout {
                 anchors.fill: parent

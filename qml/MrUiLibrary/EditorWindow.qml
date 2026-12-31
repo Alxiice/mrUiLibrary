@@ -27,15 +27,25 @@ ApplicationWindow {
     }
 
     palette {
-        // The texts do not use Theme.text, because Qt would also give it to the disabled texts.
+        // Every color that the controls of Qt use. The others would follow the theme of the system.
+        // The texts do not use Theme, because Qt would also give its colors to the disabled texts.
         window: "#323437"
         windowText: "#c8c8c8"
         base: "#212325"
+        alternateBase: "#2e2f30"
         text: "#c8c8c8"
+        brightText: Theme.brightText
         button: "#3a3c3f"
         buttonText: "#c8c8c8"
+        light: "#565a5f"
+        midlight: "#55585c"
+        mid: "#45484c"
+        dark: "#1d1f20"
+        shadow: "#000000"
         highlight: "#2a82da"
-        highlightedText: Theme.brightText
+        highlightedText: "#ffffff"
+        accent: "#2a82da"
+        link: "#4ea6ff"
         toolTipBase: "#212325"
         toolTipText: Theme.text
         placeholderText: "#80c8c8c8"
@@ -44,6 +54,9 @@ ApplicationWindow {
             windowText: "#767676"
             text: "#767676"
             buttonText: "#767676"
+            highlight: "#505050"
+            highlightedText: "#7f7f7f"
+            accent: "#505050"
         }
     }
 
