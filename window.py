@@ -34,6 +34,7 @@ def loadWindow(engine: QQmlApplicationEngine, mainFile: str | Path, **properties
     errors: list[QQmlError] = []
     engine.warnings.connect(errors.extend)
     engine.load(mainFile)
+    engine.warnings.disconnect(errors.extend)  # The list would grow as long as the window is open.
     if not engine.rootObjects():
         details = "\n".join(error.toString() for error in errors)
         raise RuntimeError(f"Cannot open '{mainFile}'.\n{details}")
