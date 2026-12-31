@@ -113,6 +113,24 @@ EditorWindow {
             }
 
             Example {
+                name: "StatusBar"
+                description: "Thin bar at the bottom of a window. The text on the right says how "
+                    + "to use the mouse and the keys."
+
+                StatusBar {
+                    width: 400
+                    hint: "Zoom: wheel    Pan: middle button"
+                    background: Rectangle {
+                        color: palette.base
+                    }
+
+                    Label {
+                        text: "4096 x 4096"
+                    }
+                }
+            }
+
+            Example {
                 name: "BarButton"
                 description: "Button with a text, an icon or both. Its tooltip shows its "
                     + "shortcut: B, for the first one."
@@ -339,6 +357,23 @@ EditorWindow {
             }
 
             Example {
+                name: "PanelTitle"
+                description: "Title of a section in a panel, with any items on its right."
+
+                PanelTitle {
+                    width: 300
+                    text: "Material"
+
+                    BarButton {
+                        text: "Load"
+                        description: "Button of the section"
+                        implicitHeight: 24
+                        onClicked: root.lastAction = "PanelTitle: button clicked"
+                    }
+                }
+            }
+
+            Example {
                 name: "ImageView"
                 description: "View of an image. The wheel zooms, and the middle button pans. It "
                     + "tells the pixel under the mouse."
@@ -548,7 +583,7 @@ EditorWindow {
 
                 Repeater {
                     model: ["text", "brightText", "active", "control", "controlHovered",
-                            "controlPressed", "outline", "separator"]
+                            "controlPressed", "title", "outline", "separator"]
 
                     Column {
                         id: swatch
