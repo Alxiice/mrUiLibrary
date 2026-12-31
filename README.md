@@ -6,8 +6,8 @@ plugins, in QML and Python.
 A plugin with its own editor needs a window, an undo stack, and controls that look like Meshroom.
 mrUiLibrary provides them, so that each plugin only writes what is specific to it.
 
-**Status:** in development. The library has a window, an undo stack and components. The link
-between the window and its node in Meshroom comes next.
+**Status:** in development. The library has a window, an undo stack, components, and the link between
+the window and its node in Meshroom.
 
 ## Add it to a plugin
 
@@ -66,6 +66,9 @@ shows a complete case.
 | Python | Use |
 |---|---|
 | `openWindow` | Opens the window of a QML file |
+| `createEngine`, `loadWindow` | The two steps of `openWindow`, to add an image provider or anything else to the Qt engine between them |
+| `Session` | What the node gives to the editor, and the save |
+| `ErrorCatcher` | Keeps the last error of Python, for an `ErrorDialog` |
 | `bringForward` | Shows a window above the others |
 | `UndoStack` | Undo and redo. Its `indexChanged` signal says when to show another state |
 
@@ -81,10 +84,67 @@ shows a complete case.
 | `PanelCheckBox` | Checkbox that is easy to see on the dark panels |
 | `ToolPanel` | Column on the side of the window, for the tools or anything else |
 | `UndoButtons` | Undo and redo buttons of an undo stack |
+| `SaveStatus` | Says whether the node has the current data |
+| `UnsavedDialog` | Asks before closing a window with unsaved changes |
+| `BlockedDialog` | Blocks the window when the name, the inputs or the saved data of its node change. It asks whether to save the work, then the window reloads |
+| `ErrorDialog` | Shows the errors of Python, which only the console would show |
 | `Theme` | Other colors, like `Theme.active`, and icons, like `Theme.icon("save")` |
 
 A plugin combines them as it wants, with its own components and those of Qt. The components are made
 for dark windows. Without `EditorWindow`, give the window a dark palette.
+
+## Open the window from a node
+
+The window runs in its own process, with the libraries of the plugin. First, the `__init__.py` next
+to the node gives it access to the library:
+
+```python
+from pathlib import Path
+
+__path__.append(str(Path(__file__).parents[2] / "mrUiLibrary"))
+```
+
+Then the node has a button, and an attribute that keeps the work:
+
+```python
+from meshroom.core import desc
+
+from .nodeLink.jsonParam import JsonParam
+
+
+class Paint(desc.Node):
+    inputs = [
+        desc.File(name="image", label="Image", description="Image to paint.", value=""),
+        desc.PushButtonParam(name="edit", label="Edit", description="Open the editor."),
+        JsonParam(name="strokes", label="Strokes", description="Saved by the editor.", value=""),
+    ]
+
+    def onEditClicked(self, node):
+        from .nodeLink.launcher import openEditor  # It needs Qt, which a farm does not have.
+        openEditor(node, "paintLib.editor", inputs=["image"], saved="strokes")
+```
+
+`openEditor` runs `python -m paintLib.editor <session file>`. This module opens the window as it
+wants:
+
+```python
+app = QGuiApplication(sys.argv)
+session = Session(sys.argv[1])  # session.inputs["image"], and session.data: the saved text.
+engine = openWindow(mainFile, session=session)
+session.shown.connect(lambda: bringForward(engine.rootObjects()[0]))
+session.listen()
+app.exec()
+```
+
+`session.save(text)` puts a JSON text in the node, then `session.saved` tells that the node has it.
+The project is then modified, but Meshroom gets no undo step, because the window has its own.
+
+The window is attached to the name of the node, to the `inputs` given to `openEditor` and to the saved
+data. When one of them changes in Meshroom, `session.nodeState` becomes `changed`, and a
+`BlockedDialog` asks whether to save the work in the node. Then Meshroom starts the window again, with
+the node as it is now. If the change is undone first, the dialog closes and the work continues.
+
+`example/demo/layers.py` shows a complete case, with the dialogs.
 
 ## Example
 
@@ -108,7 +168,7 @@ uv pip install --python example/venv -r pyproject.toml --group dev
 |---|---|
 | `demo.components` | Every component, in its different states |
 | `demo.square` | Tools, settings and undo |
-| `demo.layers` | A list with undo, and a slider that adds one undo step per drag |
+| `demo.layers` | A list saved in the node, with undo, the dialogs, and a slider that adds one undo step per drag |
 | `demo.plainWindow` | A window of Qt with its own colors, which only uses some components |
 
 ## Tests
@@ -119,7 +179,11 @@ From the folder of the library, which must be named `mrUiLibrary`:
 example/venv/Scripts/python -m pytest
 ```
 
-They also check the QML files with `qmllint`.
+They also check the QML files with `qmllint`. The tests of the node need Meshroom: set the
+`MESHROOM_INSTALL_DIR` environment variable to the folder of an installed one. Without it, they are
+skipped.
+
+A plugin can use the same fixtures in its own tests: see `testing.py`.
 
 ## Licence
 

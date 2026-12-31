@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import MrUiLibrary
 
 /**
- * Demo that edits a list of layers, like an image editor. Each change can be undone.
+ * Demo that edits a list of layers, like an image editor, and saves it in its node.
  */
 
 EditorWindow {
@@ -14,6 +14,10 @@ EditorWindow {
 
     required property string nodeLabel
     required property var backend
+    required property var session
+    required property var errors
+
+    readonly property bool unsaved: !backend.undoStack.clean
 
     /// The selected layer, or null without any layer.
     readonly property var selectedLayer: backend.layers[backend.selected] ?? null
@@ -24,9 +28,60 @@ EditorWindow {
     minimumHeight: 480
 
     header: Bar {
-        UndoButtons {
-            undoStack: root.backend.undoStack
+        RowLayout {
+            anchors.fill: parent
+            spacing: 8
+
+            UndoButtons {
+                undoStack: root.backend.undoStack
+            }
+
+            BarButton {
+                objectName: "failButton"
+                text: "Fail"
+                description: "Make an error in Python, to see how the window shows it"
+                onClicked: root.backend.fail()
+            }
+
+            SaveStatus {
+                objectName: "saveStatus"
+                session: root.session
+                unsaved: root.unsaved
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+
+            BarButton {
+                objectName: "saveButton"
+                text: "Save"
+                icon.source: Theme.icon("save")
+                description: "Put the layers in the node of Meshroom"
+                shortcut: "Ctrl+S"
+                onClicked: {
+                    forceActiveFocus()  // A text box would keep a name that is not saved.
+                    root.backend.save()
+                }
+            }
         }
+    }
+
+    BlockedDialog {
+        objectName: "blockedDialog"
+        window: root
+        session: root.session
+        onSaveRequested: root.backend.save()
+    }
+
+    UnsavedDialog {
+        objectName: "unsavedDialog"
+        window: root
+        unsaved: root.unsaved
+    }
+
+    ErrorDialog {
+        objectName: "errorDialog"
+        errors: root.errors
     }
 
     RowLayout {
@@ -34,7 +89,7 @@ EditorWindow {
         spacing: 0
 
         Rectangle {
-            color: "#16181a"
+            color: root.backend.background
             clip: true
             Layout.fillWidth: true
             Layout.fillHeight: true

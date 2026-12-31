@@ -317,6 +317,105 @@ EditorWindow {
             }
 
             Example {
+                name: "SaveStatus"
+                description: "Says whether the node of Meshroom has the current data."
+
+                SaveStatus {
+                    session: ({ isSaving: false, saveError: "" })
+                    unsaved: false
+                }
+
+                SaveStatus {
+                    session: ({ isSaving: false, saveError: "" })
+                    unsaved: true
+                }
+
+                SaveStatus {
+                    session: ({ isSaving: false, saveError: "The node is computing." })
+                    unsaved: true
+                }
+            }
+
+            Example {
+                name: "UnsavedDialog"
+                description: "Asks before closing a window with unsaved changes. Check the box, "
+                    + "then close this window."
+
+                PanelCheckBox {
+                    id: unsavedBox
+                    objectName: "unsavedBox"
+                    text: "Unsaved changes"
+                }
+
+                UnsavedDialog {
+                    objectName: "unsavedDialog"
+                    parent: Overlay.overlay
+                    window: root
+                    unsaved: unsavedBox.checked
+                }
+            }
+
+            Example {
+                name: "BlockedDialog"
+                description: "Asks what to do with the work when the node changes. Here, it frees "
+                    + "the window after two seconds."
+
+                BarButton {
+                    objectName: "blockButton"
+                    text: "Block"
+                    description: "Block this window for two seconds"
+                    onClicked: blockTimer.start()
+                }
+
+                Timer {
+                    id: blockTimer
+                    interval: 2000
+                }
+
+                BlockedDialog {
+                    objectName: "blockedDialog"
+                    parent: Overlay.overlay
+                    window: root
+                    session: ({
+                        nodeState: blockTimer.running ? "changed" : "same",
+                        isSaving: false,
+                        saveError: "",
+                        reload: () => blockTimer.stop()
+                    })
+                    onSaveRequested: blockTimer.stop()
+                }
+            }
+
+            Example {
+                name: "ErrorDialog"
+                description: "Shows the errors that Python would only write in the console. The "
+                    + "Layers demo shows a real one."
+
+                BarButton {
+                    objectName: "errorButton"
+                    text: "Show an error"
+                    description: "Show an example of an error"
+                    onClicked: fakeErrors.message = "ValueError: this is only a test"
+                }
+
+                QtObject {
+                    id: fakeErrors
+
+                    property string message
+
+                    function clear() {
+                        message = ""
+                    }
+                }
+
+                ErrorDialog {
+                    objectName: "errorDialog"
+                    parent: Overlay.overlay
+                    errors: fakeErrors
+                }
+            }
+
+            Example {
                 name: "Theme"
                 description: "Colors that the palette of the window does not have, and icons."
 

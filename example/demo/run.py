@@ -4,20 +4,24 @@ from pathlib import Path
 
 from PySide6.QtGui import QGuiApplication
 
-from mrUiLibrary import openWindow
+from mrUiLibrary import Session, bringForward, openWindow
 
 DEMO_FOLDER = Path(__file__).parent
 
 
-def runDemo(mainFile, Backend=None):
-    """Open the window of a QML file until the user closes it, with its backend if it has one.
+def runDemo(mainFile, makeProperties=lambda session: {}):
+    """Open the window of a QML file until the user closes it. Return the error, if any.
 
-    The command can give the name of the node, as in: python -m demo.square UiDemo_1
+    Meshroom gives a session file to the command. Without it, the demo works alone.
+    makeProperties: function that returns the properties of the window, from the session.
     """
     app = QGuiApplication(sys.argv)
-    properties = {"nodeLabel": sys.argv[1] if len(sys.argv) > 1 else "No node"}
-    if Backend:
-        properties["backend"] = Backend()
-    # The window is open while the engine exists.
-    engine = openWindow(DEMO_FOLDER / mainFile, **properties)  # noqa: F841
+    try:
+        session = Session(*sys.argv[1:])
+        properties = makeProperties(session)
+    except (OSError, ValueError) as error:
+        return str(error)
+    engine = openWindow(DEMO_FOLDER / mainFile, nodeLabel=session.nodeLabel, **properties)
+    session.shown.connect(lambda: bringForward(engine.rootObjects()[0]))
+    session.listen()
     return app.exec()

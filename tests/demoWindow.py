@@ -10,11 +10,11 @@ from mrUiLibrary import openWindow
 class DemoWindow:
     """An open demo, with shortcuts to what the tests look at."""
 
-    def __init__(self, nodeLabel="UiDemo_1", mainFile="Square.qml", Backend=square.Backend):
-        properties = {"nodeLabel": nodeLabel}
-        if Backend:
-            self.backend = properties["backend"] = Backend()
-        self.engine = openWindow(DEMO_FOLDER / mainFile, **properties)
+    def __init__(self, nodeLabel="UiDemo_1", mainFile="Square.qml", **properties):
+        if mainFile == "Square.qml":
+            properties["backend"] = square.Backend()
+        self.backend = properties.get("backend")
+        self.engine = openWindow(DEMO_FOLDER / mainFile, nodeLabel=nodeLabel, **properties)
         self.window = self.engine.rootObjects()[0]
         self.activate()
 

@@ -2,12 +2,14 @@ __version__ = "1.0"
 
 from meshroom.core import desc
 
+from .nodeLink.jsonParam import JsonParam
+
 
 class UiDemo(desc.InitNode):
     """
 Open the demos of mrUiLibrary.
 
-Each click on a button opens another window.
+Clicking a button again brings its window forward. Only the Layers demo saves its work in the node.
 """
 
     category = "Other"
@@ -26,41 +28,43 @@ Each click on a button opens another window.
         desc.PushButtonParam(
             name="openLayers",
             label="Layers",
-            description="Edit a list of layers, like in an image editor.",
+            description="Edit a list of layers, and save it in this node.",
         ),
         desc.PushButtonParam(
             name="openPlainWindow",
             label="Plain Window",
             description="Use a few components in a window of Qt, with other colors.",
         ),
+        desc.ColorParam(
+            name="background",
+            label="Background",
+            description="Color behind the layers. Changing it reloads the Layers window.",
+            value="#16181a",
+        ),
+        JsonParam(
+            name="layers",
+            label="Layers",
+            description="Layers saved by the demo, as JSON. Do not edit them by hand.",
+            value="",
+            advanced=True,
+        ),
     ]
 
-    # Meshroom calls the method that has the name of the button.
+    # Meshroom calls the method that has the name of the button. The launcher is imported there,
+    # because it needs Qt and the node must also load without it.
 
     def onOpenComponentsClicked(self, node):
-        self._openDemo(node, "demo.components")
+        from .nodeLink.launcher import openEditor
+        openEditor(node, "demo.components")
 
     def onOpenSquareClicked(self, node):
-        self._openDemo(node, "demo.square")
+        from .nodeLink.launcher import openEditor
+        openEditor(node, "demo.square")
 
     def onOpenLayersClicked(self, node):
-        self._openDemo(node, "demo.layers")
+        from .nodeLink.launcher import openEditor
+        openEditor(node, "demo.layers", inputs=["background"], saved="layers")
 
     def onOpenPlainWindowClicked(self, node):
-        self._openDemo(node, "demo.plainWindow")
-
-    def _openDemo(self, node, module):
-        """Start the process of a demo."""
-        # Temporary: the library will start the process and exchange messages with it.
-        from PySide6.QtCore import QCoreApplication, QProcess, QProcessEnvironment
-        process = QProcess(QCoreApplication.instance())
-        environment = QProcessEnvironment()
-        for name, value in node.nodeDesc.provider.runtimeEnv.items():
-            environment.insert(name, value)
-        # These are for Meshroom's version of Qt.
-        environment.remove("QT_PLUGIN_PATH")
-        environment.remove("QML2_IMPORT_PATH")
-        process.setProcessEnvironment(environment)
-        process.setProcessChannelMode(QProcess.ForwardedChannels)  # Errors go to the console.
-        process.finished.connect(process.deleteLater)
-        process.start("python", ["-m", module, node.label])
+        from .nodeLink.launcher import openEditor
+        openEditor(node, "demo.plainWindow")
