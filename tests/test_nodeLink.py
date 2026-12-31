@@ -26,6 +26,19 @@ class FakeAttribute:
         self._value = value
 
 
+class FakePath:
+    """Path whose variable is replaced by Meshroom."""
+
+    type = "File"
+
+    def __init__(self, value):
+        self.value = value
+
+    @property
+    def evalValue(self):
+        return self.value.replace("${ASSETS}", "/assets")
+
+
 class FakeNode:
     """Node with an input and the data of an editor."""
 
@@ -36,7 +49,7 @@ class FakeNode:
     def __init__(self, graph):
         self.graph = graph
         self.name = "Node_1"
-        self.attribute = {"image": SimpleNamespace(type="File", value="/a.png"),
+        self.attribute = {"image": FakePath("/a.png"),
                           "data": FakeAttribute('"old"')}.get
 
     def getName(self):
@@ -121,15 +134,20 @@ def testChangedNodeBlocksUntilItIsBack(editor):
 def testListIsReadAndItsChangeBlocks(editor):
     image = editor.node.attribute("image")
     image.type = "ListAttribute"
-    image.value = [SimpleNamespace(value="/a.png")]  # Meshroom's list holds attributes.
+    image.value = [FakePath("${ASSETS}/a.png")]  # Meshroom's list holds attributes.
     editor.start = lambda program, arguments: None
     editor.waitForStarted = lambda: True
     editor.launch()
     content = json.loads(editor.sessionPath.read_text("utf-8"))
-    assert content["inputs"] == {"image": ["/a.png"]}
-    image.value.append(SimpleNamespace(value="/b.png"))
+    assert content["inputs"] == {"image": ["/assets/a.png"]}
+    image.value.append(FakePath("/b.png"))
     editor._checkNode()
     assert editor.sent == [b"changed\n"]
+
+
+def testVariablesOfAPathAreReplaced(editor):
+    editor.node.attribute("image").value = "${ASSETS}/a.png"
+    assert editor._readIdentity(editor.node)["inputs"] == {"image": "/assets/a.png"}
 
 
 def testDeletedNodeBlocksUntilItIsBack(editor):
