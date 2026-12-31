@@ -1,6 +1,7 @@
 """Tests of the demos, except the square, which the other tests use."""
 import json
 import sys
+import threading
 
 import pytest
 from PySide6.QtCore import QObject, QPointF, Qt
@@ -21,7 +22,8 @@ def openDemo(mainFile, **properties):
 @pytest.fixture
 def layersDemo(qmlWarnings, tmp_path, monkeypatch):
     """The demo of the layers, on a new node."""
-    monkeypatch.setattr(sys, "excepthook", sys.excepthook)  # Put back after the test.
+    for module in (sys, threading):
+        monkeypatch.setattr(module, "excepthook", module.excepthook)  # Put back after the test.
     path = tmp_path / "session.json"
     path.write_text(json.dumps({"nodeLabel": "UiDemo_1", "data": "",
                                 "inputs": {"background": "#203040"}}))
@@ -229,6 +231,14 @@ def testErrorOfAClickIsShown(layersDemo, qmlWarnings, capsys):
         assert not isOpen(layersDemo, "errorDialog")
     assert "RuntimeError: This error is only a test." in capsys.readouterr().err
     qmlWarnings.clear()  # Qt also reports this error.
+
+
+def testErrorOfAThreadIsShown(layersDemo, capsys):
+    thread = threading.Thread(target=layersDemo.backend.fail)
+    thread.start()
+    thread.join()
+    assert isOpen(layersDemo, "errorDialog")
+    assert "RuntimeError: This error is only a test." in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("button, dialog", [
