@@ -1,6 +1,7 @@
 """Demo that edits a square, with an undo stack. The interface is in Square.qml."""
 import sys
 from dataclasses import dataclass, replace
+from typing import Any
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
@@ -25,28 +26,28 @@ class Backend(QObject):
 
     squareChanged = Signal()
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self._undoStack = UndoStack(Square())
+        self._undoStack: UndoStack = UndoStack(Square())
         self._undoStack.indexChanged.connect(self.squareChanged)
 
     @Slot(str)
-    def setName(self, name):
+    def setName(self, name: str) -> None:
         self._change(name=name)
 
     @Slot(str)
-    def setColor(self, color):
+    def setColor(self, color: str) -> None:
         self._change(color=color)
 
     @Slot(float)  # An int would overflow before the limits apply.
-    def setSize(self, size):
+    def setSize(self, size: float) -> None:
         self._change(size=int(max(SMALLEST, min(size, LARGEST))))
 
     @Slot(bool)
-    def setVisible(self, visible):
+    def setVisible(self, visible: bool) -> None:
         self._change(visible=visible)
 
-    def _change(self, **values):
+    def _change(self, **values: Any) -> None:
         """Add a state to the undo stack, if these values are new."""
         square = replace(self._undoStack.state, **values)
         if square != self._undoStack.state:

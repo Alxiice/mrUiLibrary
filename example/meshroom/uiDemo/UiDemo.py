@@ -53,18 +53,18 @@ Clicking a button again brings its window forward. Only the Layers demo saves it
     # Meshroom calls the method that has the name of the button. The launcher is imported there,
     # because it needs Qt and the node must also load without it.
 
-    def onOpenComponentsClicked(self, node):
+    def onOpenComponentsClicked(self, node) -> None:
         from .nodeLink.launcher import openEditor
         openEditor(node, "demo.components")
 
-    def onOpenSquareClicked(self, node):
+    def onOpenSquareClicked(self, node) -> None:
         from .nodeLink.launcher import openEditor
         openEditor(node, "demo.square")
 
-    def onOpenLayersClicked(self, node):
+    def onOpenLayersClicked(self, node) -> None:
         from .nodeLink.launcher import openEditor
         openEditor(node, "demo.layers", inputs=["background"], saved="layers")
 
-    def onOpenPlainWindowClicked(self, node):
+    def onOpenPlainWindowClicked(self, node) -> None:
         from .nodeLink.launcher import openEditor
         openEditor(node, "demo.plainWindow")
