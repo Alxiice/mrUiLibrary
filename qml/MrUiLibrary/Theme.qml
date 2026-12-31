@@ -13,6 +13,7 @@ QtObject {
     readonly property color control: "#45484c"
     readonly property color controlHovered: "#55585c"
     readonly property color controlPressed: "#2a2c2f"
+    readonly property color title: "#2b2d30"
     readonly property color outline: "#8a8d91"
     readonly property color separator: "#55585c"
 

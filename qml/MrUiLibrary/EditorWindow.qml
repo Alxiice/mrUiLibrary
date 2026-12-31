@@ -65,15 +65,16 @@ ApplicationWindow {
         onActivated: root.toggleFullScreen()
     }
 
+    // Without the first condition, these would also work while a dialog has the keyboard.
     Shortcut {
         sequence: "Ctrl+Z"
-        enabled: root.undoStack?.canUndo ?? false
+        enabled: root.activeFocusItem !== null && (root.undoStack?.canUndo ?? false)
         onActivated: root.undoStack.undo()
     }
 
     Shortcut {
         sequence: "Ctrl+Shift+Z"
-        enabled: root.undoStack?.canRedo ?? false
+        enabled: root.activeFocusItem !== null && (root.undoStack?.canRedo ?? false)
         onActivated: root.undoStack.redo()
     }
 }

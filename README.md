@@ -88,13 +88,16 @@ shows a complete case.
 |---|---|
 | `EditorWindow` | Window with the colors of Meshroom. F11 fills the screen, Ctrl+Z and Ctrl+Shift+Z undo and redo |
 | `Bar` | Bar at the top or at the bottom of the window |
+| `StatusBar` | Thin bar at the bottom, with a text that says how to use the mouse and the keys |
 | `BarGroup` | Dark frame around the buttons that belong together |
 | `BarButton` | Button with a text, an icon or both, a tooltip and a shortcut |
 | `BarSlider` | Slider, with a line from its center to the value. `origin` starts the line somewhere else |
 | `LevelControl` | Name, box and slider of a setting that is 1 by default. The name resets it |
 | `SettingRow` | Name, slider and box of a setting, with any range. A drag shows its changes, then makes one undo step. The name resets it |
+| `ColorField` | Color of a setting. It opens the color dialog of Qt, and shows the colors that are tried |
 | `TextBox`, `NumberBox` | Boxes that Enter applies and Escape cancels |
 | `PanelCheckBox` | Checkbox that is easy to see on the dark panels |
+| `PanelTitle` | Title of a section in a panel, with buttons on its right |
 | `ImageView` | View of an image, with zoom, pan and the pixel under the mouse. Its children use the pixels of the image as coordinates |
 | `ToolPanel` | Column on the side of the window, for the tools or anything else |
 | `UndoButtons` | Undo and redo buttons of an undo stack |

@@ -113,6 +113,24 @@ EditorWindow {
             }
 
             Example {
+                name: "StatusBar"
+                description: "Thin bar at the bottom of a window. The text on the right says how "
+                    + "to use the mouse and the keys."
+
+                StatusBar {
+                    width: 400
+                    hint: "Zoom: wheel    Pan: middle button"
+                    background: Rectangle {
+                        color: palette.base
+                    }
+
+                    Label {
+                        text: "4096 x 4096"
+                    }
+                }
+            }
+
+            Example {
                 name: "BarButton"
                 description: "Button with a text, an icon or both. Its tooltip shows its "
                     + "shortcut: B, for the first one."
@@ -272,6 +290,35 @@ EditorWindow {
             }
 
             Example {
+                name: "ColorField"
+                description: "Color of a setting. A click opens the color dialog of Qt."
+
+                ColorField {
+                    property color chosenColor: "#4d6a22"
+
+                    objectName: "colorField"
+                    value: chosenColor
+                    onPreviewed: tried => {
+                        value = tried
+                        root.lastAction = `ColorField: ${tried}...`
+                    }
+                    onEdited: chosen => {
+                        chosenColor = value = chosen
+                        root.lastAction = `ColorField: ${chosen}`
+                    }
+                    onPreviewCanceled: {
+                        value = chosenColor
+                        root.lastAction = "ColorField: canceled"
+                    }
+                }
+
+                ColorField {
+                    value: "#4d6a22"
+                    enabled: false
+                }
+            }
+
+            Example {
                 name: "TextBox"
                 description: "Enter applies the text. Escape or a click elsewhere cancels it."
 
@@ -335,6 +382,23 @@ EditorWindow {
                     text: "Disabled"
                     checked: true
                     enabled: false
+                }
+            }
+
+            Example {
+                name: "PanelTitle"
+                description: "Title of a section in a panel, with any items on its right."
+
+                PanelTitle {
+                    width: 300
+                    text: "Material"
+
+                    BarButton {
+                        text: "Load"
+                        description: "Button of the section"
+                        implicitHeight: 24
+                        onClicked: root.lastAction = "PanelTitle: button clicked"
+                    }
                 }
             }
 
@@ -548,7 +612,7 @@ EditorWindow {
 
                 Repeater {
                     model: ["text", "brightText", "active", "control", "controlHovered",
-                            "controlPressed", "outline", "separator"]
+                            "controlPressed", "title", "outline", "separator"]
 
                     Column {
                         id: swatch
@@ -574,8 +638,8 @@ EditorWindow {
 
                 BarGroup {
                     Repeater {
-                        model: ["delete", "fullScreen", "minus", "plus", "redo", "save",
-                                "select", "undo"]
+                        model: ["delete", "down", "fullScreen", "hidden", "image", "minus",
+                                "plus", "redo", "save", "select", "undo", "up", "visible"]
 
                         BarButton {
                             required property string modelData

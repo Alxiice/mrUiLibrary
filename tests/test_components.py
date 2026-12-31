@@ -1,7 +1,7 @@
 """Tests of the components, through the demo."""
 import pytest
-from PySide6.QtCore import QEvent, QObject, QPointF, Qt
-from PySide6.QtGui import QKeyEvent
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
+from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtTest import QTest
 
 from demoWindow import DemoWindow
@@ -344,3 +344,34 @@ def testSettingShowsTheValueAgainWhenItsChangeIsRefused(setting):
         QTest.keyClick(setting, character)
     QTest.keyClick(setting, Qt.Key_Return)
     assert setting.findChild(QObject, "HeightSlider").property("value") == 0.5
+
+
+@pytest.fixture
+def colorField(openQml):
+    """A window with a color, whose title says what the field does, and its open dialog."""
+    window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\nid: root\n"
+                     "property color current: '#ff0000'\n"
+                     "ColorField { value: root.current\n"
+                     "onPreviewed: tried => { root.current = tried; root.title += `~${tried} ` }\n"
+                     "onEdited: chosen => { root.current = chosen; root.title += chosen }\n"
+                     "onPreviewCanceled: root.title += 'canceled' } }")
+    window.setTitle("")
+    QTest.mouseClick(window, Qt.LeftButton, pos=QPoint(10, 10))
+    dialog = window.findChild(QObject, "colorDialog")
+    assert dialog.property("visible")
+    assert dialog.property("selectedColor").name() == "#ff0000"
+    dialog.setProperty("selectedColor", QColor("#00ff00"))
+    yield window, dialog
+
+
+def testColorIsShownWhileItIsChosen(colorField):
+    window, dialog = colorField
+    assert window.title() == "~#00ff00 "
+    dialog.accept()
+    assert window.title() == "~#00ff00 #00ff00"
+
+
+def testCanceledColorIsNotAnEdit(colorField):
+    window, dialog = colorField
+    dialog.reject()
+    assert window.title() == "~#00ff00 canceled"

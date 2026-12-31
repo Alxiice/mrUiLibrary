@@ -129,6 +129,10 @@ class Backend(QObject):
         self._undoStack.add(self._copyAndChange(self._selected, name=name))
 
     @Slot(str)
+    def previewColor(self, color: str) -> None:
+        self._undoStack.preview(self._copyAndChange(self._selected, color=color))
+
+    @Slot(str)
     def setColor(self, color: str) -> None:
         self._undoStack.add(self._copyAndChange(self._selected, color=color))
 
@@ -170,7 +174,6 @@ class Backend(QObject):
     task = Property(QObject, lambda self: self._task, constant=True)
     background = Property(str, lambda self: self._session.inputs.get("background", "#16181a"),
                           constant=True)
-    colors = Property(list, lambda self: list(COLORS), constant=True)
     layers = Property(list, lambda self: [asdict(layer) for layer in self._layers],
                       notify=layersChanged)
     selected = Property(int, lambda self: self._selected, notify=selectedChanged)

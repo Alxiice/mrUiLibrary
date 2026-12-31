@@ -42,7 +42,8 @@ ToolButton {
 
     Shortcut {
         sequence: root.shortcut
-        enabled: root.enabled && root.visible
+        // Without the first condition, it would also work while a dialog has the keyboard.
+        enabled: root.Window.activeFocusItem !== null && root.enabled && root.visible
         autoRepeat: !root.checkable  // Holding the key would switch it on and off.
         onActivated: root.click()
     }

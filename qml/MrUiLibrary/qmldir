@@ -5,14 +5,17 @@ BarButton 1.0 BarButton.qml
 BarGroup 1.0 BarGroup.qml
 BarSlider 1.0 BarSlider.qml
 BlockedDialog 1.0 BlockedDialog.qml
+ColorField 1.0 ColorField.qml
 EditorWindow 1.0 EditorWindow.qml
 ErrorDialog 1.0 ErrorDialog.qml
 ImageView 1.0 ImageView.qml
 LevelControl 1.0 LevelControl.qml
 NumberBox 1.0 NumberBox.qml
 PanelCheckBox 1.0 PanelCheckBox.qml
+PanelTitle 1.0 PanelTitle.qml
 SaveStatus 1.0 SaveStatus.qml
 SettingRow 1.0 SettingRow.qml
+StatusBar 1.0 StatusBar.qml
 TaskProgress 1.0 TaskProgress.qml
 TextBox 1.0 TextBox.qml
 ToolPanel 1.0 ToolPanel.qml
