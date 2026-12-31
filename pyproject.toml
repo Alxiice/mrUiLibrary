@@ -1,0 +1,19 @@
+[project]
+name = "mrUiLibrary"
+version = "0.1.0"
+description = "Tools and components to build the windows of Meshroom plugins."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MPL-2.0"
+authors = [{ name = "Alice Sonolet" }]
+dependencies = ["PySide6-Essentials"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+# Plugins use the library from its folder, so only the dependencies are installed.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
