@@ -97,7 +97,7 @@ def testDraggedSliderIsOneUndoStep(layersDemo):
     for ratio in (0.4, 0.5, 1):
         QTest.mouseMove(layersDemo.window, position(ratio))
     assert layersDemo.find("square0").property("opacity") == 1  # Shown before the release.
-    assert layersDemo.backend.layers[0]["opacity"] == 0.6
+    assert not layersDemo.backend.undoStack.canUndo()
     QTest.mouseRelease(layersDemo.window, Qt.LeftButton, pos=position(1))
     assert layersDemo.backend.layers[0]["opacity"] == 1
     layersDemo.press(Qt.Key_Z, Qt.ControlModifier)

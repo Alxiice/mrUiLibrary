@@ -56,7 +56,7 @@ class Backend(QObject):
             fromJson(session.data) if session.data else START)
         if not session.data:
             self._undoStack.resetClean()  # The node does not have the first layers yet.
-        self._undoStack.indexChanged.connect(self._onLayersChanged)
+        self._undoStack.stateChanged.connect(self._onLayersChanged)
         # The layers of the last save.
         self._sentLayers: tuple[Layer, ...] | None = None
         session.saved.connect(self._onSaved)
@@ -102,30 +102,35 @@ class Backend(QObject):
 
     @Slot(int, bool)
     def setVisible(self, index: int, visible: bool) -> None:
-        self._change(index, visible=visible)
+        self._undoStack.add(self._copyAndChange(index, visible=visible))
 
     @Slot(str)
     def rename(self, name: str) -> None:
-        self._change(self._selected, name=name)
+        self._undoStack.add(self._copyAndChange(self._selected, name=name))
 
     @Slot(str)
     def setColor(self, color: str) -> None:
-        self._change(self._selected, color=color)
+        self._undoStack.add(self._copyAndChange(self._selected, color=color))
+
+    @Slot(float)
+    def previewOpacity(self, opacity: float) -> None:
+        """Show an opacity during a drag, without an undo step."""
+        self._undoStack.preview(self._copyAndChange(self._selected, opacity=opacity))
 
     @Slot(float)
     def setOpacity(self, opacity: float) -> None:
-        self._change(self._selected, opacity=round(max(0, min(opacity, 1)), 2))
+        opacity = round(max(0, min(opacity, 1)), 2)
+        self._undoStack.add(self._copyAndChange(self._selected, opacity=opacity))
 
     @property
     def _layers(self) -> tuple[Layer, ...]:
         return self._undoStack.state
 
-    def _change(self, index: int, **values: Any) -> None:
-        """Replace a layer by a copy with other values, if they are new."""
+    def _copyAndChange(self, index: int, **values: Any) -> tuple[Layer, ...]:
+        """Return the layers, with other values in one of them."""
         layers = list(self._layers)
         layers[index] = replace(layers[index], **values)
-        if layers[index] != self._layers[index]:
-            self._undoStack.add(tuple(layers))
+        return tuple(layers)
 
     def _onSaved(self) -> None:
         # The layers may have changed since they were sent.

@@ -29,7 +29,7 @@ class Backend(QObject):
     def __init__(self) -> None:
         super().__init__()
         self._undoStack: UndoStack = UndoStack(Square())
-        self._undoStack.indexChanged.connect(self.squareChanged)
+        self._undoStack.stateChanged.connect(self.squareChanged)
 
     @Slot(str)
     def setName(self, name: str) -> None:
@@ -48,10 +48,7 @@ class Backend(QObject):
         self._change(visible=visible)
 
     def _change(self, **values: Any) -> None:
-        """Add a state to the undo stack, if these values are new."""
-        square = replace(self._undoStack.state, **values)
-        if square != self._undoStack.state:
-            self._undoStack.add(square)
+        self._undoStack.add(replace(self._undoStack.state, **values))
 
     undoStack = Property(QObject, lambda self: self._undoStack, constant=True)
     name = Property(str, lambda self: self._undoStack.state.name, notify=squareChanged)
