@@ -12,7 +12,7 @@ def window(openQml):
                      "property int taps: 0\n"
                      "ReorderList { objectName: 'list'; width: 100; height: 100; model: 8\n"
                      "onMoved: (from, to) => root.title += `${from}>${to} `\n"
-                     "delegate: Rectangle { width: 100; height: 20\n"
+                     "delegate: ReorderRow { objectName: `row${index}`; height: 20\n"
                      "TapHandler { onTapped: root.taps++ } } } }")
     window.setTitle("")
     window.grabWindow()  # Places the items.
@@ -47,6 +47,29 @@ def testLineShowsWhereTheRowWillGo(window):
     assert not line.property("visible")
     QTest.mouseRelease(window, Qt.LeftButton, pos=QPoint(50, 15))
     assert window.title() == ""
+
+
+def findRow(window, index):
+    content = window.findChild(QObject, "list").property("contentItem")
+    return next(item for item in content.childItems() if item.objectName() == f"row{index}")
+
+
+@pytest.mark.parametrize("model", ["rowCount", "Array.from({ length: rowCount })"])
+def testSelectedRowStaysWhenTheRowsChange(openQml, model):
+    window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\n"
+                     "property int rowCount: 8\n"
+                     "ReorderList { objectName: 'list'; width: 100; height: 100; selectedIndex: 6\n"
+                     f"model: {model}; delegate: ReorderRow {{ objectName: `row${{index}}`\n"
+                     "height: 20 } } }")
+    window.grabWindow()
+    rows = window.findChild(QObject, "list")
+    assert rows.property("contentY") == 40  # The selected row is visible.
+    for count in (9, 7):
+        window.setProperty("rowCount", count)
+        window.grabWindow()
+        assert rows.property("currentIndex") == 6
+        assert findRow(window, 6).property("isSelected")
+        assert rows.property("contentY") == 40
 
 
 def scrollToTheEnd(app, window, button=Qt.NoButton):
@@ -87,7 +110,7 @@ def testRowsCanStartAnywhere(openQml):
                      "for (let i = 0; i < 30; i++) append({ size: 20 }) } }\n"
                      "ReorderList { id: list; objectName: 'list'; width: 100; height: 100\n"
                      "model: rows; onMoved: (from, to) => root.title = `${from}>${to}`\n"
-                     "delegate: Rectangle { required property int size; width: 100; height: size }"
+                     "delegate: ReorderRow { required property int size; height: size }"
                      "} }")
     window.grabWindow()
     rows = window.findChild(QObject, "list")
@@ -106,7 +129,7 @@ def testArrowKeysDoNotChangeTheCurrentRow(window):
     rows = window.findChild(QObject, "list")
     rows.forceActiveFocus()
     QTest.keyClick(window, Qt.Key_Down)
-    assert rows.property("currentIndex") == 0
+    assert rows.property("currentIndex") == -1
 
 
 def testClickIsForTheRow(window):

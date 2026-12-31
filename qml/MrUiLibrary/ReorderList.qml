@@ -2,15 +2,17 @@ import QtQuick
 import QtQuick.Controls
 
 /**
- * List whose rows are moved by dragging them. A line shows where the row will go.
+ * List whose rows are moved by dragging them. A line shows where the row will go. The delegate is a
+ * `ReorderRow`, and all the rows have the same height.
  *
- * It does not change the model: the backend does it when it receives `moved`. The rows have the
- * same height.
+ * It does not change the model: the backend does it when it receives `moved`.
  */
 
 ListView {
     id: root
 
+    /// Index of the selected row, or -1. Bind it to the backend.
+    property int selectedIndex: -1
     /// Index of the row that is dragged, or -1.
     property int draggedIndex: -1
     /// Index that the dragged row will have.
@@ -32,6 +34,8 @@ ListView {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     highlightMoveDuration: 0
+    currentIndex: selectedIndex  // Keeps the selected row visible.
+    onModelChanged: currentIndex = Qt.binding(() => selectedIndex)  // Qt has put it back to 0.
     onCountChanged: draggedIndex = -1  // Stops the drag, because its row may have another index.
 
     ScrollBar.vertical: ScrollBar {}

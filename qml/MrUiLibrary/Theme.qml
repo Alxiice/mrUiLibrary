@@ -16,6 +16,7 @@ QtObject {
     property color control: "#45484c"
     property color controlHovered: "#55585c"
     property color controlPressed: "#2a2c2f"
+    property color selected: "#2a4a6b"  // Row of a list.
     property color title: "#2b2d30"
     property color outline: "#8a8d91"
     property color separator: "#55585c"

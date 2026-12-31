@@ -245,7 +245,7 @@ EditorWindow {
 
                 ReorderList {
                     model: root.backend.layers.length
-                    currentIndex: root.backend.selected
+                    selectedIndex: root.backend.selected
                     onMoved: (from, to) => {
                         root.backend.select(from)
                         root.backend.moveSelected(to - from)
@@ -253,17 +253,14 @@ EditorWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
-                    delegate: Rectangle {
+                    delegate: ReorderRow {
                         id: row
 
-                        required property int index
                         readonly property var shownLayer: root.backend.layers[index] ?? null
                         readonly property bool isVisible: shownLayer?.visible ?? false
 
                         objectName: `row${index}`
-                        width: ListView.view.width
                         height: 32
-                        color: root.backend.selected === index ? "#2a4a6b" : palette.base
 
                         TapHandler {
                             onPressedChanged: {
