@@ -33,6 +33,15 @@ ApplicationWindow {
         highlightedText: "#ffffff"
     }
 
+    // The buttons of the library follow the colors of this window.
+    Component.onCompleted: {
+        Theme.text = "#e8dccf"
+        Theme.active = "#b5651d"
+        Theme.control = "#54463c"
+        Theme.controlHovered = "#65554a"
+        Theme.controlPressed = "#2a221d"
+    }
+
     RowLayout {
         anchors.fill: parent
         spacing: 0

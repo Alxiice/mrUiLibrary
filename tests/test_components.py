@@ -78,6 +78,16 @@ def testDisabledControlLooksDifferent(openQml, control):
     assert image("true") != image("false")
 
 
+def testPluginChangesTheColorsOfTheButtons(openQml):
+    window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\n"
+                     "Component.onCompleted: { Theme.control = 'red'; Theme.active = 'lime' }\n"
+                     "BarButton { width: 100; text: 'Off'; description: '' }\n"
+                     "BarButton { x: 100; width: 100; text: 'On'; description: ''\n"
+                     "highlighted: true } }")
+    image = window.grabWindow()
+    assert [image.pixelColor(x, 14).name() for x in (10, 110)] == ["#ff0000", "#00ff00"]
+
+
 def testUndoButtonsAreDisabledWithoutAStack(openQml):
     window = openQml("import MrUiLibrary\nEditorWindow {\n"
                      "UndoButtons { id: buttons; undoStack: null }\n"

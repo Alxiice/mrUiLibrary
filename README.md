@@ -114,6 +114,23 @@ shows a complete case.
 A plugin combines them as it wants, with its own components and those of Qt. The components are made
 for dark windows. Without `EditorWindow`, give the window a dark palette.
 
+## Colors
+
+The colors are those of Meshroom. A plugin can change them in its window:
+
+```qml
+EditorWindow {
+    palette.highlight: "#e08a3c"  // Sliders, and the controls of Qt.
+    palette.disabled.highlight: "#505050"  // Otherwise, the line above also changes this one.
+    Component.onCompleted: {
+        Theme.active = "#b5651d"  // Buttons that are on, and checkboxes.
+        Theme.control = "#54463c"
+        Theme.controlHovered = "#65554a"
+        Theme.controlPressed = "#2a221d"
+    }
+}
+```
+
 ## Work in the background
 
 A long work in a slot freezes the window. A `BackgroundTask` does it in a thread, then gives the
