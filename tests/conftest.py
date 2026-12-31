@@ -31,3 +31,19 @@ def qmlWarnings(app):
     qInstallMessageHandler(None)
     # The others come from the platform of the tests, which has no fonts for example.
     assert [text for text in warnings if ".qml" in text or "QQuick" in text] == []
+
+
+@pytest.fixture
+def openQml(qmlWarnings, tmp_path):
+    """Return a function that opens the window described by a QML text."""
+    from mrUiLibrary import openWindow
+    engines = []  # The windows are open while their engines exist.
+
+    def openText(text, **properties):
+        path = tmp_path / "Main.qml"
+        path.write_text(text)
+        engines.append(openWindow(path, **properties))
+        return engines[-1].rootObjects()[0]
+
+    yield openText
+    engines.clear()  # Before the check of the warnings, to include those of the closing.

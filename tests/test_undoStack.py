@@ -47,9 +47,9 @@ def testKeysUndoOnlyInTheirWindow(qmlWarnings):
         """Return the color on the screen of the square of each window."""
         return [demo.find("square").property("color").name() for demo in (first, second)]
 
-    first.click(red)
-    second.click(red)
-    second.click(green)
+    first.click("RedButton")
+    second.click("RedButton")
+    second.click("GreenButton")
     assert colors() == [red, green]
     first.activate()
     first.press(Qt.Key_Z, Qt.ControlModifier)

@@ -6,7 +6,8 @@ plugins, in QML and Python.
 A plugin with its own editor needs a window, an undo stack, and controls that look like Meshroom.
 mrUiLibrary provides them, so that each plugin only writes what is specific to it.
 
-**Status:** in development. The library has a window and an undo stack. The components come next.
+**Status:** in development. The library has a window, an undo stack and components. The link
+between the window and its node in Meshroom comes next.
 
 ## Add it to a plugin
 
@@ -18,7 +19,7 @@ git submodule add https://github.com/Alxiice/mrUiLibrary.git mrUiLibrary
 ```
 
 The folder must keep the name `mrUiLibrary`, which Python uses to import it. Add
-`PySide6-Essentials` to the dependencies of the plugin.
+`PySide6-Essentials>=6.8` to the dependencies of the plugin.
 
 ## Use
 
@@ -71,6 +72,19 @@ complete case.
 | QML | Use |
 |---|---|
 | `EditorWindow` | Window with the colors of Meshroom. F11 fills the screen, Ctrl+Z and Ctrl+Shift+Z undo and redo |
+| `Bar` | Bar at the top or at the bottom of the window |
+| `BarGroup` | Dark frame around the buttons that belong together |
+| `BarButton` | Button with a text, an icon or both, a tooltip and a shortcut |
+| `BarSlider` | Slider, with a line from its center to the value |
+| `LevelControl` | Name, box and slider of a setting that is 1 by default. The name resets it |
+| `TextBox`, `NumberBox` | Boxes that Enter applies and Escape cancels |
+| `PanelCheckBox` | Checkbox that is easy to see on the dark panels |
+| `ToolPanel` | Column on the side of the window, for the tools or anything else |
+| `UndoButtons` | Undo and redo buttons of an undo stack |
+| `Theme` | Other colors, like `Theme.active`, and icons, like `Theme.icon("save")` |
+
+A plugin combines them as it wants, with its own components and those of Qt. The components are made
+for dark windows. Without `EditorWindow`, give the window a dark palette.
 
 ## Example
 

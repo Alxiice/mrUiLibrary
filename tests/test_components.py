@@ -1,0 +1,243 @@
+"""Tests of the components, through the demo."""
+import pytest
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QKeyEvent
+from PySide6.QtTest import QTest
+
+from demoWindow import DemoWindow
+
+
+@pytest.fixture
+def demo(qmlWarnings):
+    """The window of the demo."""
+    demo = DemoWindow()
+    demo.window.grabWindow()  # Places the items.
+    yield demo
+
+
+def focusBox(demo, name):
+    """Click a text box, and wait until it has selected its text."""
+    demo.click(name)
+    QTest.qWait(1)
+
+
+def enter(demo, name, text):
+    """Type a text in a box, then press Enter."""
+    focusBox(demo, name)
+    for character in text:
+        demo.press(character)
+    demo.press(Qt.Key_Return)
+
+
+def testButtonIsHighlightedAndHasAShortcut(demo):
+    demo.click("RedButton")
+    assert demo.backend.color == "#d9534f"
+    assert demo.find("RedButton").property("highlighted")
+    demo.press(Qt.Key_3)
+    assert demo.backend.color == "#5cb85c"
+    assert not demo.find("RedButton").property("highlighted")
+
+
+def testShortcutActsLikeAClick(openQml):
+    window = openQml("import MrUiLibrary\nEditorWindow {\n"
+                     "BarButton { id: a; description: ''; shortcut: 'A'; checkable: true }\n"
+                     "BarButton { id: b; description: ''; shortcut: 'B'; checkable: true\n"
+                     "enabled: false }\n"
+                     "BarButton { id: c; description: ''; shortcut: 'C'; checkable: true\n"
+                     "visible: false }\n"
+                     "title: `${a.checked} ${b.checked} ${c.checked}` }")
+    window.requestActivate()
+    assert QTest.qWaitForWindowActive(window)
+    QTest.keyClick(window, Qt.Key_A)
+    QTest.keyClick(window, Qt.Key_B)
+    QTest.keyClick(window, Qt.Key_C)
+    assert window.title() == "true false false"
+
+
+@pytest.mark.parametrize("checkable, clicks", [("true", "1"), ("false", "3")])
+def testHeldKeyRepeatsUnlessTheButtonIsCheckable(app, openQml, checkable, clicks):
+    window = openQml("import MrUiLibrary\nEditorWindow {\n"
+                     "property int clicks: 0\ntitle: clicks\n"
+                     "BarButton { description: ''; shortcut: 'A'; onClicked: clicks++\n"
+                     f"checkable: {checkable} }} }}")
+    window.requestActivate()
+    assert QTest.qWaitForWindowActive(window)
+    for isRepeated in (False, True, True):
+        app.sendEvent(window, QKeyEvent(QEvent.KeyPress, Qt.Key_A, Qt.NoModifier, "a", isRepeated))
+    assert window.title() == clicks
+
+
+@pytest.mark.parametrize("control", [
+    "PanelCheckBox { checked: true", "BarSlider { value: 0.8", "BarButton { description: ''"])
+def testDisabledControlLooksDifferent(openQml, control):
+    def image(enabled):
+        text = f"import MrUiLibrary\nEditorWindow {{ {control}; enabled: {enabled} }} }}"
+        return openQml(text).grabWindow()
+
+    assert image("true") == image("true")
+    assert image("true") != image("false")
+
+
+def testUndoButtonsAreDisabledWithoutAStack(openQml):
+    window = openQml("import MrUiLibrary\nEditorWindow {\n"
+                     "UndoButtons { id: buttons; undoStack: null }\n"
+                     "title: buttons.buttons.map(button => button.enabled).join() }")
+    assert window.title() == "false,false"
+
+
+def testUndoButtonsFollowTheStack(demo):
+    def enabled():
+        return [demo.find(name).property("enabled") for name in ("undoButton", "redoButton")]
+
+    assert enabled() == [False, False]
+    demo.click("RedButton")
+    assert enabled() == [True, False]
+    demo.click("undoButton")
+    assert (demo.backend.color, enabled()) == ("#2a82da", [False, True])
+    demo.click("redoButton")
+    assert (demo.backend.color, enabled()) == ("#d9534f", [True, False])
+
+
+@pytest.mark.parametrize("typed, value", [
+    ("1,5", 1.5), (".5", 0.5), ("2.", 2), ("0.256", 0.26), ("0", 0.01), ("9999", 1000)])
+def testLevelIsTypedThenReset(demo, typed, value):
+    box, slider = demo.find("GainBox"), demo.find("GainSlider")
+    enter(demo, "GainBox", typed)
+    assert float(box.property("text")) == box.property("value") == value
+    demo.click("GainButton")
+    assert (box.property("text"), slider.property("value")) == ("1.00", 1)
+
+
+def testLevelFollowsItsSlider(demo):
+    slider = demo.find("GainSlider")
+    demo.click("GainSlider", slider.width() - 6)
+    assert demo.find("GainBox").property("text") == "16.00"
+    assert not demo.backend.undoStack.canUndo()
+
+
+def testSliderAndBoxAgree(demo):
+    demo.click("GainSlider", 6)
+    assert demo.find("GainBox").property("value") == 0.01
+    enter(demo, "GainBox", "5.06")
+    assert demo.find("GainSlider").property("value") == pytest.approx(1.5, abs=0.01)
+
+
+def testSliderStopsAtTheMinimum(demo):
+    demo.click("GainSlider", 6)
+    demo.click("GainSlider", 6)  # The value stays the same, so only the slider could move.
+    slider, box = demo.find("GainSlider"), demo.find("GainBox")
+    assert slider.property("value") == pytest.approx(box.property("value") ** 0.25)
+    demo.click("GainButton")
+    assert slider.property("value") == 1  # It still follows the value.
+
+
+def testTextBoxAppliesOrCancels(demo):
+    enter(demo, "nameBox", "wall")
+    assert demo.backend.name == "wall"
+    focusBox(demo, "nameBox")
+    demo.press("x")
+    demo.press(Qt.Key_Escape)
+    assert (demo.backend.name, demo.find("nameBox").property("text")) == ("wall", "wall")
+
+
+def testTextBoxKeepsTheTypedTextUnderAMenu(demo):
+    focusBox(demo, "nameBox")
+    demo.press("x")
+    demo.click("nameBox", button=Qt.RightButton)
+    assert demo.find("nameBox").property("text") == "x"
+
+
+def testTextBoxKeepsTheTypedTextUnderAnotherWindow(demo):
+    focusBox(demo, "nameBox")
+    demo.press("x")
+    other = DemoWindow("UiDemo_2")
+    assert other.window.isActive()
+    assert demo.find("nameBox").property("text") == "x"
+
+
+def testTextBoxKeepsTheTypedTextWhenTheValueChanges(demo):
+    focusBox(demo, "sizeBox")
+    demo.press("4")
+    demo.backend.setSize(100)
+    demo.press("5")
+    demo.press(Qt.Key_Return)
+    assert demo.backend.size == 45
+    demo.backend.setSize(300)
+    assert demo.find("sizeBox").property("text") == "300"  # It follows the value again.
+
+
+def testEnterWithoutTypingKeepsTheValue(demo):
+    slider, box = demo.find("GainSlider"), demo.find("GainBox")
+    demo.click("GainSlider", slider.width() * 0.6)
+    value = box.property("value")
+    assert float(box.property("text")) != value  # The box shows a rounded value.
+    enter(demo, "GainBox", "")
+    assert box.property("value") == value
+
+
+def testTextBoxKeepsTheKeysOfTheShortcuts(demo):
+    demo.click("RedButton")
+    focusBox(demo, "nameBox")
+    demo.press(Qt.Key_3)
+    demo.press(Qt.Key_Z, Qt.ControlModifier)
+    assert demo.backend.color == "#d9534f"
+
+
+@pytest.mark.parametrize("name", [
+    "undoButton", "visibleBox", "square", "topBar", "toolPanel", "settings"])
+def testClickOutsideATextBoxGivesTheKeyboardBack(demo, name):
+    focusBox(demo, "nameBox")
+    demo.click(name, 3, demo.find(name).height() - 3)
+    demo.press(Qt.Key_3)
+    assert demo.backend.color == "#5cb85c"
+
+
+@pytest.mark.parametrize("typed, size", [
+    ("120", 120), ("5", 20), ("999", 400), ("3000000000", 400)])
+def testNumberBoxShowsTheValueThatIsKept(demo, typed, size):
+    enter(demo, "sizeBox", typed)
+    assert demo.backend.size == size
+    assert demo.find("sizeBox").property("text") == str(size)
+
+
+def testCheckBoxFollowsTheUndo(demo):
+    demo.click("visibleBox")
+    assert not demo.backend.visible
+    demo.click("undoButton")
+    assert demo.backend.visible and demo.find("visibleBox").property("checked")
+
+
+def testToolPanelHasOneActiveTool(demo):
+    tools = ["SelectTool", "LargerTool", "SmallerTool"]
+
+    def active():
+        return [name for name in tools if demo.find(name).property("highlighted")]
+
+    assert active() == ["SelectTool"]
+    demo.click("square")
+    assert demo.backend.size == 200
+    demo.click("LargerTool")
+    demo.click("square")
+    assert (active(), demo.backend.size) == (["LargerTool"], 220)
+    demo.press(Qt.Key_Minus)
+    demo.click("square")
+    assert (active(), demo.backend.size) == (["SmallerTool"], 200)
+
+
+def testToolPanelTakesAnyItemInAPlainWindow(openQml):
+    window = openQml("import QtQuick.Controls\nimport MrUiLibrary\nApplicationWindow {\n"
+                     "visible: true\n"
+                     "ToolPanel {\n"
+                     "BarButton { id: button; description: '' }\n"
+                     "Slider { id: slider } }\n"
+                     "title: `${slider.y - button.height}` }")
+    window.grabWindow()  # Places the items.
+    assert window.title() == "4"  # The slider is under the button, after the spacing.
+
+
+def testFullScreenButton(demo):
+    demo.click("fullScreenButton")
+    assert demo.window.windowState() == Qt.WindowFullScreen
+    assert demo.find("fullScreenButton").property("highlighted")
+    demo.click("fullScreenButton")
+    assert demo.window.windowState() == Qt.WindowNoState

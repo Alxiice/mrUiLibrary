@@ -1,2 +1,13 @@
 module MrUiLibrary
+singleton Theme 1.0 Theme.qml
+Bar 1.0 Bar.qml
+BarButton 1.0 BarButton.qml
+BarGroup 1.0 BarGroup.qml
+BarSlider 1.0 BarSlider.qml
 EditorWindow 1.0 EditorWindow.qml
+LevelControl 1.0 LevelControl.qml
+NumberBox 1.0 NumberBox.qml
+PanelCheckBox 1.0 PanelCheckBox.qml
+TextBox 1.0 TextBox.qml
+ToolPanel 1.0 ToolPanel.qml
+UndoButtons 1.0 UndoButtons.qml

@@ -30,13 +30,11 @@ def testFullScreenGoesBackToTheSameWindow(window, state):
     assert window.windowState() == state
 
 
-def testDisabledTextIsDarker(qmlWarnings, tmp_path):
-    path = tmp_path / "Main.qml"
-    path.write_text("import QtQuick.Controls\nimport MrUiLibrary\nEditorWindow {\n"
-                    "Button { id: button; enabled: false }\n"
-                    "title: `${button.palette.buttonText}` }")
-    engine = openWindow(path)
-    assert engine.rootObjects()[0].title() == "#767676"
+def testDisabledTextIsDarker(openQml):
+    window = openQml("import QtQuick.Controls\nimport MrUiLibrary\nEditorWindow {\n"
+                     "Button { id: button; enabled: false }\n"
+                     "title: `${button.palette.buttonText}` }")
+    assert window.title() == "#767676"
 
 
 def testBringForwardRestoresAMinimizedWindow(window):
@@ -45,14 +43,13 @@ def testBringForwardRestoresAMinimizedWindow(window):
     assert window.windowState() == Qt.WindowNoState
 
 
-def testWindowKeepsTheObjectsOfItsPropertiesUntilItCloses(qmlWarnings, tmp_path):
-    path = tmp_path / "Main.qml"
-    path.write_text("import QtQml\nimport MrUiLibrary\nEditorWindow {\n"
-                    "required property QtObject backend\ntitle: backend.objectName }")
-    engine = openWindow(path, backend=QObject(objectName="backend"))
+def testWindowKeepsTheObjectsOfItsPropertiesUntilItCloses(openQml):
+    window = openQml("import QtQml\nimport MrUiLibrary\nEditorWindow {\n"
+                     "required property QtObject backend\ntitle: backend.objectName }",
+                     backend=QObject(objectName="backend"))
     gc.collect()
-    assert engine.rootObjects()[0].title() == "backend"
-    del engine  # QML would report an error if the object was deleted before the window.
+    assert window.title() == "backend"
+    # After the test, QML reports an error if the object is deleted before the window.
 
 
 def testFileWithAnErrorIsReported(app, tmp_path):

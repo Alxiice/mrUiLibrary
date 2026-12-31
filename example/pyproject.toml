@@ -5,7 +5,7 @@ description = "Demo of mrUiLibrary."
 requires-python = ">=3.10"
 license = "MPL-2.0"
 authors = [{ name = "Alice Sonolet" }]
-dependencies = ["PySide6-Essentials"]
+dependencies = ["PySide6-Essentials>=6.8"]
 
 [tool.uv]
 # Meshroom loads the plugin from its folder, so only the dependencies are installed.
