@@ -24,6 +24,11 @@ Each click on a button opens another window.
             description="Edit a square with tools and settings. Each change can be undone.",
         ),
         desc.PushButtonParam(
+            name="openLayers",
+            label="Layers",
+            description="Edit a list of layers, like in an image editor.",
+        ),
+        desc.PushButtonParam(
             name="openPlainWindow",
             label="Plain Window",
             description="Use a few components in a window of Qt, with other colors.",
@@ -37,6 +42,9 @@ Each click on a button opens another window.
 
     def onOpenSquareClicked(self, node):
         self._openDemo(node, "demo.square")
+
+    def onOpenLayersClicked(self, node):
+        self._openDemo(node, "demo.layers")
 
     def onOpenPlainWindowClicked(self, node):
         self._openDemo(node, "demo.plainWindow")

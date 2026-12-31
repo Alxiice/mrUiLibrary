@@ -108,6 +108,7 @@ uv pip install --python example/venv -r pyproject.toml --group dev
 |---|---|
 | `demo.components` | Every component, in its different states |
 | `demo.square` | Tools, settings and undo |
+| `demo.layers` | A list with undo, and a slider that adds one undo step per drag |
 | `demo.plainWindow` | A window of Qt with its own colors, which only uses some components |
 
 ## Tests
