@@ -18,7 +18,7 @@ Rectangle {
     readonly property point offset: Qt.point(content.x, content.y)  // Corner of the image.
     property bool isFitted: true  // True until the user zooms or pans.
 
-    /// Position of the mouse in the view. A tool that drags with another button must update it.
+    /// Position of the mouse in the view, also while a tool drags.
     property point mouse
     /// Pixel under the mouse. It also changes with the zoom.
     readonly property point pixel: Qt.point(Math.floor((mouse.x - offset.x) / zoom),
@@ -67,7 +67,13 @@ Rectangle {
     Item {
         anchors.fill: parent
 
+        // HoverHandler does not follow the mouse during a drag, and this one does.
         PointHandler {
+            acceptedButtons: Qt.AllButtons
+            onPointChanged: {
+                if (active)
+                    root.mouse = point.position
+            }
             onActiveChanged: {
                 if (active)
                     root.forceActiveFocus()  // Takes the keyboard back from the text boxes.
@@ -90,10 +96,5 @@ Rectangle {
         target: content
         dragThreshold: 0
         onActiveChanged: root.isFitted = false
-        // HoverHandler does not follow the mouse during a drag.
-        onCentroidChanged: {
-            if (active)
-                root.mouse = centroid.position
-        }
     }
 }

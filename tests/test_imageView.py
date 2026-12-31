@@ -48,6 +48,18 @@ def testPixelUnderTheMouseIsGiven(window):
     assert window.title() == "2 0,100 outside"
 
 
+@pytest.mark.parametrize("tool", [
+    "DragHandler { target: null }", "MouseArea { anchors.fill: parent }"])
+def testPixelIsGivenWhileAToolDrags(openQml, tool):
+    window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\n"
+                     "title: `${view.pixel.x},${view.pixel.y}`\n"
+                     "ImageView { id: view; width: 400; height: 400; imageSize: '200x200'\n"
+                     f"Item {{ anchors.fill: parent; {tool} }} }} }}")
+    window.grabWindow()  # Places the items.
+    drag(window, Qt.LeftButton, (50, 50), (100, 100), (150, 150), (201, 301))
+    assert window.title() == "100,150"
+
+
 def testWheelZoomsAroundTheMouse(app, window):
     QTest.mouseMove(window, QPoint(100, 200))
     scroll(app, window, 1, 100, 200)
