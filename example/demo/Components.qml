@@ -574,8 +574,8 @@ EditorWindow {
 
                 BarGroup {
                     Repeater {
-                        model: ["delete", "fullScreen", "minus", "plus", "redo", "save",
-                                "select", "undo"]
+                        model: ["delete", "down", "fullScreen", "hidden", "image", "minus",
+                                "plus", "redo", "save", "select", "undo", "up", "visible"]
 
                         BarButton {
                             required property string modelData
