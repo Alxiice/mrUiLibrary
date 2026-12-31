@@ -199,11 +199,18 @@ EditorWindow {
 
             Example {
                 name: "BarSlider"
-                description: "Slider, with a line from its center to the value."
+                description: "Slider, with a line from its center to the value, or from another "
+                    + "origin."
 
                 BarSlider {
                     objectName: "slider"
                     value: 0.7
+                    onMoved: root.lastAction = `BarSlider: ${value.toFixed(2)}`
+                }
+
+                BarSlider {
+                    value: 0.7
+                    origin: 0
                     onMoved: root.lastAction = `BarSlider: ${value.toFixed(2)}`
                 }
 
