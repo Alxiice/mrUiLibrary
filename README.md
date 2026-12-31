@@ -67,11 +67,13 @@ uv venv --python 3.11 example/venv
 uv pip install --python example/venv -r pyproject.toml --group dev
 ```
 
-Then open it from the `example` folder. On Linux, use `venv/bin/python`.
+- **In Meshroom:** add the `example` folder to the `MESHROOM_PLUGINS_PATH` environment variable, and
+  start Meshroom. Add a `UiDemo` node and click **Open Demo**.
+- **Without Meshroom,** from the `example` folder. On Linux, use `venv/bin/python`.
 
-```
-venv/Scripts/python -m demo
-```
+  ```
+  venv/Scripts/python -m demo
+  ```
 
 ## Tests
 
