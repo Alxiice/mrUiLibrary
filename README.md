@@ -19,7 +19,7 @@ git submodule add https://github.com/Alxiice/mrUiLibrary.git mrUiLibrary
 ```
 
 The folder must keep the name `mrUiLibrary`, which Python uses to import it. Add
-`PySide6-Essentials>=6.8` to the dependencies of the plugin.
+`PySide6-Essentials>=6.9` to the dependencies of the plugin.
 
 ## Use
 
@@ -98,6 +98,7 @@ shows a complete case.
 | `TextBox`, `NumberBox` | Boxes that Enter applies and Escape cancels |
 | `PanelCheckBox` | Checkbox that is easy to see on the dark panels |
 | `PanelTitle` | Title of a section in a panel, with buttons on its right |
+| `ReorderList` | List whose rows are moved by dragging them, for layers or shapes |
 | `ImageView` | View of an image, with zoom, pan and the pixel under the mouse. Its children use the pixels of the image as coordinates |
 | `ToolPanel` | Column on the side of the window, for the tools or anything else |
 | `UndoButtons` | Undo and redo buttons of an undo stack |

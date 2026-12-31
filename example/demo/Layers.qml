@@ -246,16 +246,15 @@ EditorWindow {
                     }
                 }
 
-                ListView {
+                ReorderList {
                     model: root.backend.layers.length
                     currentIndex: root.backend.selected
-                    highlightMoveDuration: 0
-                    boundsBehavior: Flickable.StopAtBounds
-                    clip: true
+                    onMoved: (from, to) => {
+                        root.backend.select(from)
+                        root.backend.moveSelected(to - from)
+                    }
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-
-                    ScrollBar.vertical: ScrollBar {}
 
                     delegate: Rectangle {
                         id: row

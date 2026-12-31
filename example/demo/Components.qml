@@ -403,6 +403,41 @@ EditorWindow {
             }
 
             Example {
+                name: "ReorderList"
+                description: "List whose rows are moved by dragging them. The Layers demo has a "
+                    + "real one."
+
+                ReorderList {
+                    id: reorderList
+
+                    property var names: ["Paint", "Rust", "Metal", "Dust"]
+
+                    width: 200
+                    height: 112
+                    model: names.length
+                    onMoved: (from, to) => {
+                        const changed = [...names]
+                        changed.splice(to, 0, ...changed.splice(from, 1))
+                        names = changed
+                        root.lastAction = `ReorderList: ${from} to ${to}`
+                    }
+                    delegate: Rectangle {
+                        required property int index
+
+                        width: 200
+                        height: 28
+                        color: palette.base
+
+                        Label {
+                            x: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: reorderList.names[parent.index]
+                        }
+                    }
+                }
+            }
+
+            Example {
                 name: "ImageView"
                 description: "View of an image. The wheel zooms, and the middle button pans. It "
                     + "tells the pixel under the mouse."
