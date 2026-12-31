@@ -536,6 +536,37 @@ EditorWindow {
             }
 
             Example {
+                name: "LoadingCover"
+                description: "Blocks a panel while something loads in it. Here, it takes three "
+                    + "seconds."
+
+                Rectangle {
+                    width: 300
+                    height: 120
+                    color: palette.base
+
+                    BarButton {
+                        objectName: "loadButton"
+                        x: 10
+                        y: 10
+                        text: "Load"
+                        description: "Block this panel"
+                        onClicked: loading.start()
+                    }
+
+                    LoadingCover {
+                        running: loading.running
+                        text: "Loading textures"
+                    }
+
+                    Timer {
+                        id: loading
+                        interval: 3000
+                    }
+                }
+            }
+
+            Example {
                 name: "TaskProgress"
                 description: "Text and progress of a work done in the background. The Layers demo "
                     + "has a real one."

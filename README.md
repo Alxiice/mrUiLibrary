@@ -103,6 +103,7 @@ shows a complete case.
 | `ToolPanel` | Column on the side of the window, for the tools or anything else |
 | `UndoButtons` | Undo and redo buttons of an undo stack |
 | `TaskProgress` | Text and progress of a `BackgroundTask` |
+| `LoadingCover` | Blocks a panel while something loads in it, and keeps the rest of the window usable |
 | `LoadingIndicator` | Animation of the Meshroom logo, or of another shader |
 | `SaveStatus` | Says whether the node has the current data |
 | `UnsavedDialog` | Asks before closing a window with unsaved changes |
@@ -132,6 +133,22 @@ self._task.run(load, self._showTextures)  # _showTextures receives the list, and
 `TaskProgress { task: backend.task }` shows the progress. A task does one work at a time: check its
 `isRunning` before `run`, or disable the button. Python only runs one thread at a time: the
 window stays smooth if most of the time is spent in libraries such as NumPy, OpenImageIO or Qt.
+
+To block a panel while its data loads, put a `LoadingCover` at the end of this panel:
+
+```qml
+LoadingCover {
+    running: backend.task.isRunning
+    text: backend.task.text
+    shader: Qt.resolvedUrl("shaders/myIndicator.frag.qsb")  // Optional: another animation.
+}
+```
+
+It cannot go directly in a `ColumnLayout` or another layout: put both in a `Pane`. In a `ToolPanel`,
+set its parent: `ToolPanel { id: tools; LoadingCover { parent: tools; running: ... } }`.
+
+A shader of a plugin can start from a copy of
+[loadingIndicator.frag](qml/MrUiLibrary/shaders/loadingIndicator.frag), which says how to compile it.
 
 ## Open the window from a node
 
