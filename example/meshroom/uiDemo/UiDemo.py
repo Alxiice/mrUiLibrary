@@ -23,6 +23,11 @@ Each click on a button opens another window.
             label="Square",
             description="Edit a square with tools and settings. Each change can be undone.",
         ),
+        desc.PushButtonParam(
+            name="openPlainWindow",
+            label="Plain Window",
+            description="Use a few components in a window of Qt, with other colors.",
+        ),
     ]
 
     # Meshroom calls the method that has the name of the button.
@@ -32,6 +37,9 @@ Each click on a button opens another window.
 
     def onOpenSquareClicked(self, node):
         self._openDemo(node, "demo.square")
+
+    def onOpenPlainWindowClicked(self, node):
+        self._openDemo(node, "demo.plainWindow")
 
     def _openDemo(self, node, module):
         """Start the process of a demo."""

@@ -1,4 +1,5 @@
 """Tests of the demos, except the square, which the other tests use."""
+from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 
 from demoWindow import DemoWindow
@@ -27,3 +28,14 @@ def testComponentsDemoSaysWhatAComponentDid(qmlWarnings):
     demo.click("BarExample", 1, 1)  # Gives the keyboard back.
     demo.press("b")
     assert demo.find("lastAction").property("text") == "BarButton: clicked"
+
+
+def testPlainWindowUsesTheComponents(qmlWarnings):
+    demo = openDemo("PlainWindow.qml")
+    demo.press("b")
+    assert demo.find("preview").property("font").bold()
+    demo.click("textBox")
+    QTest.qWait(1)
+    demo.press("a")
+    demo.press(Qt.Key_Return)
+    assert demo.find("preview").property("text") == "a"
