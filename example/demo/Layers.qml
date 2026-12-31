@@ -37,6 +37,13 @@ EditorWindow {
             }
 
             BarButton {
+                text: "Fit"
+                description: "Show the whole image"
+                shortcut: "F"
+                onClicked: view.fit()
+            }
+
+            BarButton {
                 objectName: "loadButton"
                 text: "Load"
                 description: "Add a layer that takes time to load, in the background"
@@ -100,21 +107,28 @@ EditorWindow {
         errors: root.errors
     }
 
+    TaskProgress {
+        x: (view.width - width) / 2
+        y: 20
+        z: 1  // Above the view.
+        task: root.backend.task
+    }
+
     RowLayout {
         anchors.fill: parent
         spacing: 0
 
-        Rectangle {
-            color: root.backend.background
-            clip: true
+        ImageView {
+            id: view
+            objectName: "view"
+            imageSize: Qt.size(480, 480)
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            TapHandler {
-                onPressedChanged: {
-                    if (pressed)
-                        parent.forceActiveFocus()  // Takes the keyboard back from the text boxes.
-                }
+            Rectangle {
+                objectName: "canvas"
+                anchors.fill: parent
+                color: root.backend.background
             }
 
             // The model is a number, so that a change of a layer does not create the items again.
@@ -135,26 +149,25 @@ EditorWindow {
                     color: shownLayer?.color ?? "black"
                     visible: shownLayer?.visible ?? false
                     opacity: shownLayer?.opacity ?? 0
-                    border.color: Theme.brightText
-                    border.width: selected ? 2 : 0
+
+                    // The border keeps the same width on the screen.
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: parent.selected
+                        color: "transparent"
+                        border.color: Theme.brightText
+                        border.width: 2 / view.zoom
+                    }
 
                     TapHandler {
                         // Keeps the click, so that the squares below do not receive it.
                         gesturePolicy: TapHandler.ReleaseWithinBounds
                         onPressedChanged: {
-                            if (pressed) {
-                                parent.forceActiveFocus()
+                            if (pressed)
                                 root.backend.select(parent.index)
-                            }
                         }
                     }
                 }
-            }
-
-            TaskProgress {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 20
-                task: root.backend.task
             }
         }
 

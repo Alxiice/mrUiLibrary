@@ -339,6 +339,43 @@ EditorWindow {
             }
 
             Example {
+                name: "ImageView"
+                description: "View of an image. The wheel zooms, and the middle button pans. It "
+                    + "tells the pixel under the mouse."
+
+                ImageView {
+                    id: imageView
+                    width: 300
+                    height: 160
+                    imageSize: Qt.size(16, 8)
+                    onPixelChanged: {
+                        if (hovered)
+                            root.lastAction = `ImageView: ${pixel.x}, ${pixel.y}`
+                    }
+
+                    Repeater {
+                        model: 16 * 8
+
+                        Rectangle {
+                            required property int index
+
+                            x: index % 16
+                            y: Math.floor(index / 16)
+                            width: 1
+                            height: 1
+                            color: Qt.hsva(x / 16, 0.6, (x + y) % 2 ? 0.8 : 0.6)
+                        }
+                    }
+                }
+
+                BarButton {
+                    text: "Fit"
+                    description: "Show the whole image"
+                    onClicked: imageView.fit()
+                }
+            }
+
+            Example {
                 name: "ToolPanel"
                 description: "Column on the side of a window, for the tools or anything else. "
                     + "The Plain Window demo puts a slider in it."

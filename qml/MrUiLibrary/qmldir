@@ -7,6 +7,7 @@ BarSlider 1.0 BarSlider.qml
 BlockedDialog 1.0 BlockedDialog.qml
 EditorWindow 1.0 EditorWindow.qml
 ErrorDialog 1.0 ErrorDialog.qml
+ImageView 1.0 ImageView.qml
 LevelControl 1.0 LevelControl.qml
 NumberBox 1.0 NumberBox.qml
 PanelCheckBox 1.0 PanelCheckBox.qml

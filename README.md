@@ -95,6 +95,7 @@ shows a complete case.
 | `SettingRow` | Name, slider and box of a setting, with any range. A drag shows its changes, then makes one undo step. The name resets it |
 | `TextBox`, `NumberBox` | Boxes that Enter applies and Escape cancels |
 | `PanelCheckBox` | Checkbox that is easy to see on the dark panels |
+| `ImageView` | View of an image, with zoom, pan and the pixel under the mouse. Its children use the pixels of the image as coordinates |
 | `ToolPanel` | Column on the side of the window, for the tools or anything else |
 | `UndoButtons` | Undo and redo buttons of an undo stack |
 | `TaskProgress` | Text and progress of a `BackgroundTask` |

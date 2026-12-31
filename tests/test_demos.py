@@ -150,7 +150,7 @@ def isOpen(demo, dialog):
 
 
 def testInputOfTheNodeIsShown(layersDemo):
-    canvas = layersDemo.find("square0").parentItem()
+    canvas = layersDemo.find("canvas")
     assert canvas.property("color").name() == "#203040"
 
 
