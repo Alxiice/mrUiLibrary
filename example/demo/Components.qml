@@ -582,7 +582,7 @@ EditorWindow {
 
             Example {
                 name: "TaskProgress"
-                description: "Text and progress of a work done in the background. The Layers demo "
+                description: "Text and progress of a job done in the background. The Layers demo "
                     + "has a real one."
 
                 TaskProgress {

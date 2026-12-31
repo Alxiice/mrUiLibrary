@@ -69,7 +69,7 @@ class Session(QObject):
         """Give the first work of the editor, which comes from `data` or is new.
 
         work: any object that is never modified, like a state of an `UndoStack`.
-        toText: function that turns a work into a JSON text, for the node.
+        toText: function that turns the work into a JSON text, for the node.
         """
         self._toText = toText
         self._nodeWork = work if self.data else None

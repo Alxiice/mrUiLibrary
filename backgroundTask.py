@@ -1,4 +1,4 @@
-"""Work that takes time, done while the window stays usable."""
+"""A job that takes time, done while the window stays usable."""
 from collections.abc import Callable
 from functools import partial
 from threading import Thread
@@ -10,7 +10,7 @@ Report = Callable[[float, str], None]
 
 
 class BackgroundTask(QObject):
-    """Does one work at a time in a thread, and gives its progress to a `TaskProgress`."""
+    """Does one job at a time in a thread, and gives its progress to a `TaskProgress`."""
 
     changed = Signal()
     _reported = Signal(float, str)
@@ -21,27 +21,27 @@ class BackgroundTask(QObject):
         self._isRunning: bool = False
         self._progress: float = 0
         self._text: str = ""
-        # The signals come from the thread of the work, and Qt brings them to the one of the window.
+        # The signals come from the thread of the job, and Qt brings them to the one of the window.
         self._reported.connect(self._onReported)
         self._ended.connect(self._onEnded)
 
-    def run(self, work: Callable[[Report], Any], onDone: Callable[[Any], None]) -> None:
-        """Start a work, then give its result to `onDone`, in the thread of the window.
+    def run(self, job: Callable[[Report], Any], onDone: Callable[[Any], None]) -> None:
+        """Start a job, then give its result to `onDone`, in the thread of the window.
 
-        work: function called in the thread. It receives a function to say its progress, as in
+        job: function called in the thread. It receives a function to say its progress, as in
             `report(0.5, "Loading textures")`. It must not use the window or its backend.
             After an error, `onDone` is not called, and an `ErrorCatcher` shows the error.
         """
         if self._isRunning:
-            raise RuntimeError("A work is already running.")  # The older result could come last.
+            raise RuntimeError("A job is already running.")  # The older result could come last.
         self._isRunning = True
         self._onReported(0, "")
-        Thread(target=self._do, args=(work, onDone), daemon=True).start()
+        Thread(target=self._runJob, args=(job, onDone), daemon=True).start()
 
-    def _do(self, work: Callable[[Report], Any], onDone: Callable[[Any], None]) -> None:
+    def _runJob(self, job: Callable[[Report], Any], onDone: Callable[[Any], None]) -> None:
         finish = None
         try:
-            finish = partial(onDone, work(self._reported.emit))
+            finish = partial(onDone, job(self._reported.emit))
         finally:
             self._ended.emit(finish)
 

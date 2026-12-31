@@ -79,7 +79,7 @@ shows a complete case.
 | `openWindow` | Opens the window of a QML file |
 | `createEngine`, `loadWindow` | The two steps of `openWindow`, to add an image provider or anything else to the Qt engine between them |
 | `Session` | What the node gives to the editor, and the save |
-| `BackgroundTask` | Does a long work in a thread, such as loading textures, while the window stays usable |
+| `BackgroundTask` | Does a long job in a thread, such as loading textures, while the window stays usable |
 | `ErrorCatcher` | Keeps the last error of Python, for an `ErrorDialog`. It also sees those of threads |
 | `Bookmarks` | Saves the bookmarks and the last folder of the user, for a `PathButton` |
 | `bringForward` | Shows a window above the others |
@@ -154,7 +154,7 @@ PathButton {
 
 ## Work in the background
 
-A long work in a slot freezes the window. A `BackgroundTask` does it in a thread, then gives the
+A long job in a slot freezes the window. A `BackgroundTask` does it in a thread, then gives the
 result back:
 
 ```python
@@ -168,7 +168,7 @@ def load(report):  # In the thread: it does not touch the window or the backend.
 self._task.run(load, self._showTextures)  # _showTextures receives the list, and can use the window.
 ```
 
-`TaskProgress { task: backend.task }` shows the progress. A task does one work at a time: check its
+`TaskProgress { task: backend.task }` shows the progress. A task does one job at a time: check its
 `isRunning` before `run`, or disable the button. Python only runs one thread at a time: the
 window stays smooth if most of the time is spent in libraries such as NumPy, OpenImageIO or Qt.
 
@@ -272,7 +272,7 @@ uv pip install --python example/venv -r pyproject.toml --group dev
 |---|---|
 | `demo.components` | Every component, in its different states |
 | `demo.square` | Tools, settings and undo |
-| `demo.layers` | An image editor saved in the node: zoom, layers to drag, undo, dialogs, and a work in the background |
+| `demo.layers` | An image editor saved in the node: zoom, layers to drag, undo, dialogs, and a job in the background |
 | `demo.plainWindow` | A window of Qt with its own colors, which only uses some components |
 
 ## Tests
