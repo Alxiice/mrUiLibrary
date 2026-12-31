@@ -224,6 +224,7 @@ EditorWindow {
                     objectName: "slider"
                     value: 0.7
                     onMoved: root.lastAction = `BarSlider: ${value.toFixed(2)}`
+                    onResetRequested: root.lastAction = "BarSlider: reset requested"
                 }
 
                 BarSlider {
@@ -240,8 +241,8 @@ EditorWindow {
 
             Example {
                 name: "LevelControl"
-                description: "Setting that is 1 by default, like a gain. Clicking its name "
-                    + "resets it."
+                description: "Setting that is 1 by default, like a gain. A click on its name, "
+                    + "or a double click on its slider, resets it."
 
                 LevelControl {
                     name: "Gamma"
@@ -253,7 +254,7 @@ EditorWindow {
             Example {
                 name: "SettingRow"
                 description: "Setting with any range. It tells the moves of a drag, then its end. "
-                    + "Clicking its name resets it."
+                    + "It is reset like a LevelControl."
 
                 component Setting: SettingRow {
                     width: 300

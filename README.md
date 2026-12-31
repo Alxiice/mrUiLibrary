@@ -91,9 +91,9 @@ shows a complete case.
 | `StatusBar` | Thin bar at the bottom, with a text that says how to use the mouse and the keys |
 | `BarGroup` | Dark frame around the buttons that belong together |
 | `BarButton` | Button with a text, an icon or both, a tooltip and a shortcut |
-| `BarSlider` | Slider, with a line from its center to the value. `origin` starts the line somewhere else |
-| `LevelControl` | Name, box and slider of a setting that is 1 by default. The name resets it |
-| `SettingRow` | Name, slider and box of a setting, with any range. A drag shows its changes, then makes one undo step. The name resets it |
+| `BarSlider` | Slider, with a line from its center to the value. `origin` starts the line somewhere else. A double click asks for the default value |
+| `LevelControl` | Name, box and slider of a setting that is 1 by default. A click on the name, or a double click on the slider, resets it |
+| `SettingRow` | Name, slider and box of a setting, with any range. A drag shows its changes, then makes one undo step. It is reset like a `LevelControl` |
 | `ColorField` | Color of a setting. It opens the color dialog of Qt, and shows the colors that are tried |
 | `TextBox`, `NumberBox` | Boxes that Enter applies and Escape cancels |
 | `PanelCheckBox` | Checkbox that is easy to see on the dark panels |

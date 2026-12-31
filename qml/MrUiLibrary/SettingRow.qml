@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 
 /**
- * Name, slider and box of a setting. Clicking the name resets it.
+ * Name, slider and box of a setting. A click on the name, or a double click on
+ * the slider, resets it.
  *
  * Bind `value` to the backend. It receives `previewed` for each move of a drag, then `edited` once,
  * which is made for the `preview` and `add` functions of an `UndoStack`. `from` is lower than `to`.
@@ -69,6 +70,7 @@ RowLayout {
             if (!pressed)
                 root.apply(value)
         }
+        onResetRequested: root.apply(root.defaultValue)
         Layout.fillWidth: true
         Layout.minimumWidth: 50
     }

@@ -3,7 +3,8 @@ import QtQuick.Layouts
 
 /**
  * Name, box and slider of a setting like a gain, which is 1 by default.
- * Clicking the name resets it. It keeps its own value: read it, but do not bind it.
+ * A click on the name, or a double click on the slider, resets it. It keeps its own value: read it,
+ * but do not bind it.
  */
 
 RowLayout {
@@ -43,6 +44,7 @@ RowLayout {
             // Goes back to the minimum, even if the value was already there.
             value = Qt.binding(() => Math.pow(root.value, 1 / 4))
         }
+        onResetRequested: root.value = 1
         Layout.fillWidth: true
         Layout.minimumWidth: 50
         Layout.maximumWidth: 140
