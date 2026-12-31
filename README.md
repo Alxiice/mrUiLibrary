@@ -50,7 +50,8 @@ engine = openWindow(mainFile, nodeLabel="Paint_1")  # The window is open while `
 ```
 
 The undo stack keeps the successive states of what the window edits. A state is any object that is
-never modified, like a frozen dataclass:
+never modified, like a frozen dataclass. States are compared with `==`, so put NumPy arrays in a
+dataclass with `eq=False`.
 
 ```python
 stack = UndoStack(Paint(color="red"))
@@ -58,6 +59,16 @@ stack.add(Paint(color="blue"))
 stack.undo()
 stack.state  # Paint(color="red")
 ```
+
+During a drag, `preview` shows a state without an undo step. Then `add` makes one step for the whole
+drag:
+
+```python
+stack.preview(Paint(color="green"))  # For each move of the mouse.
+stack.add(Paint(color="green"))      # When the button is released.
+```
+
+`cancelPreview` shows the state before the preview again, for example when a dialog is canceled.
 
 Give it to the window with `undoStack: backend.undoStack`, and the keys work. The stack belongs to
 this window: undoing here changes neither the other windows nor Meshroom. `example/demo/square.py`
@@ -70,7 +81,7 @@ shows a complete case.
 | `Session` | What the node gives to the editor, and the save |
 | `ErrorCatcher` | Keeps the last error of Python, for an `ErrorDialog` |
 | `bringForward` | Shows a window above the others |
-| `UndoStack` | Undo and redo. Its `indexChanged` signal says when to show another state |
+| `UndoStack` | Undo and redo. Its `stateChanged` signal says when to show another state |
 
 | QML | Use |
 |---|---|

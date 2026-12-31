@@ -39,6 +39,45 @@ def testAChangeAfterAnUndoReplacesWhatWasUndone(app):
     assert stack.state == "a"
 
 
+def testPreviewIsShownWithoutAnUndoStep(app):
+    stack = UndoStack("a")
+    shown = []
+    stack.stateChanged.connect(lambda: shown.append(stack.state))
+    stack.preview("b")
+    stack.preview("c")
+    assert not stack.canUndo()
+    stack.add("c")
+    assert stack.count() == 1
+    stack.undo()
+    assert shown == ["b", "c", "c", "a"]
+
+
+def testSameStateAddsNoUndoStep(app):
+    first = ("a",)
+    stack = UndoStack(first)
+    stack.preview(("b",))
+    stack.add(("a",))  # The drag went back to where it started.
+    assert stack.state is first and not stack.canUndo()
+
+
+def testUndoDuringAPreviewForgetsIt(app):
+    stack = UndoStack("a")
+    stack.add("b")
+    stack.preview("c")
+    stack.undo()
+    assert stack.state == "a"
+    stack.redo()
+    assert stack.state == "b"
+
+
+def testCanceledPreviewLeavesNoStep():
+    start = ("a",)
+    stack = UndoStack(start)
+    stack.preview(("b",))
+    stack.cancelPreview()
+    assert stack.state is start and stack.count() == 0
+
+
 def testKeysUndoOnlyInTheirWindow(qmlWarnings):
     red, green, blue = "#d9534f", "#5cb85c", "#2a82da"
     first, second = DemoWindow("UiDemo_1"), DemoWindow("UiDemo_2")
