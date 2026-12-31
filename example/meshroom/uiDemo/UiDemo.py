@@ -5,23 +5,27 @@ from meshroom.core import desc
 
 class UiDemo(desc.InitNode):
     """
-Open the demo of mrUiLibrary.
+Open the demos of mrUiLibrary.
 
-Each click on the button opens another window.
+Each click on a button opens another window.
 """
 
     category = "Other"
 
     inputs = [
         desc.PushButtonParam(
-            name="openDemo",
-            label="Open Demo",
-            description="Open a window made with mrUiLibrary.",
+            name="openSquare",
+            label="Square",
+            description="Edit a square with tools and settings. Each change can be undone.",
         ),
     ]
 
-    def onOpenDemoClicked(self, node):
-        """Open the demo. Meshroom calls this when the button is clicked."""
+    def onOpenSquareClicked(self, node):
+        """Open a demo. Meshroom calls the method that has the name of the button."""
+        self._openDemo(node, "demo.square")
+
+    def _openDemo(self, node, module):
+        """Start the process of a demo."""
         # Temporary: the library will start the process and exchange messages with it.
         from PySide6.QtCore import QCoreApplication, QProcess, QProcessEnvironment
         process = QProcess(QCoreApplication.instance())
@@ -34,4 +38,4 @@ Each click on the button opens another window.
         process.setProcessEnvironment(environment)
         process.setProcessChannelMode(QProcess.ForwardedChannels)  # Errors go to the console.
         process.finished.connect(process.deleteLater)
-        process.start("python", ["-m", "demo", node.label])
+        process.start("python", ["-m", module, node.label])

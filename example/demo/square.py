@@ -1,8 +1,10 @@
-"""Data and actions of the demo. The interface is in Main.qml."""
+"""Demo that edits a square, with an undo stack. The interface is in Square.qml."""
+import sys
 from dataclasses import dataclass, replace
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from demo.run import runDemo
 from mrUiLibrary import UndoStack
 
 SMALLEST, LARGEST = 20, 400
@@ -55,3 +57,7 @@ class Backend(QObject):
     color = Property(str, lambda self: self._undoStack.state.color, notify=squareChanged)
     size = Property(int, lambda self: self._undoStack.state.size, notify=squareChanged)
     visible = Property(bool, lambda self: self._undoStack.state.visible, notify=squareChanged)
+
+
+if __name__ == "__main__":
+    sys.exit(runDemo("Square.qml", Backend))

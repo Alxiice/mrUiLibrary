@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import MrUiLibrary
 
 /**
- * Window of the demo. It edits a square with the components of the library.
+ * Demo that edits a square. Each change can be undone.
  */
 
 EditorWindow {
@@ -18,7 +18,7 @@ EditorWindow {
     /// Name of the active tool.
     property string tool: "Select"
 
-    title: `${nodeLabel} - mrUiLibrary demo`
+    title: `${nodeLabel} - Square`
     undoStack: backend.undoStack
     minimumWidth: 640
     minimumHeight: 480
@@ -197,33 +197,8 @@ EditorWindow {
     }
 
     footer: Bar {
-        RowLayout {
-            anchors.fill: parent
-            spacing: 8
-
-            Label {
-                text: `Active tool: ${root.tool}`
-                Layout.fillWidth: true
-            }
-
-            Label {
-                text: "Icons of the library:"
-            }
-
-            BarGroup {
-                Repeater {
-                    model: ["delete", "fullScreen", "minus", "plus", "redo", "save", "select",
-                            "undo"]
-
-                    BarButton {
-                        required property string modelData
-
-                        icon.source: Theme.icon(modelData)
-                        description: modelData
-                        flat: true
-                    }
-                }
-            }
+        Label {
+            text: `Active tool: ${root.tool}`
         }
     }
 }

@@ -1,18 +1,18 @@
-"""The window of the demo, used with the mouse and the keyboard."""
+"""The windows of the demos, used with the mouse and the keyboard."""
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtTest import QTest
 
-from demo.__main__ import MAIN_FILE
-from demo.backend import Backend
+from demo import square
+from demo.run import DEMO_FOLDER
 from mrUiLibrary import openWindow
 
 
 class DemoWindow:
     """An open demo, with shortcuts to what the tests look at."""
 
-    def __init__(self, nodeLabel="UiDemo_1"):
+    def __init__(self, nodeLabel="UiDemo_1", mainFile="Square.qml", Backend=square.Backend):
         self.backend = Backend()
-        self.engine = openWindow(MAIN_FILE, nodeLabel=nodeLabel, backend=self.backend)
+        self.engine = openWindow(DEMO_FOLDER / mainFile, nodeLabel=nodeLabel, backend=self.backend)
         self.window = self.engine.rootObjects()[0]
         self.activate()
 
