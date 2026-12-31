@@ -5,12 +5,17 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from mrUiLibrary import UndoStack
 
+SMALLEST, LARGEST = 20, 400
+
 
 @dataclass(frozen=True)
 class Square:
     """The square that the demo edits."""
 
+    name: str = "Square"
     color: str = "#2a82da"
+    size: int = 200
+    visible: bool = True
 
 
 class Backend(QObject):
@@ -24,8 +29,20 @@ class Backend(QObject):
         self._undoStack.indexChanged.connect(self.squareChanged)
 
     @Slot(str)
+    def setName(self, name):
+        self._change(name=name)
+
+    @Slot(str)
     def setColor(self, color):
         self._change(color=color)
+
+    @Slot(float)  # An int would overflow before the limits apply.
+    def setSize(self, size):
+        self._change(size=int(max(SMALLEST, min(size, LARGEST))))
+
+    @Slot(bool)
+    def setVisible(self, visible):
+        self._change(visible=visible)
 
     def _change(self, **values):
         """Add a state to the undo stack, if these values are new."""
@@ -34,4 +51,7 @@ class Backend(QObject):
             self._undoStack.add(square)
 
     undoStack = Property(QObject, lambda self: self._undoStack, constant=True)
+    name = Property(str, lambda self: self._undoStack.state.name, notify=squareChanged)
     color = Property(str, lambda self: self._undoStack.state.color, notify=squareChanged)
+    size = Property(int, lambda self: self._undoStack.state.size, notify=squareChanged)
+    visible = Property(bool, lambda self: self._undoStack.state.visible, notify=squareChanged)

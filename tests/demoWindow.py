@@ -33,7 +33,7 @@ class DemoWindow:
     def press(self, key, modifier=Qt.NoModifier):
         QTest.keyClick(self.window, key, modifier)
 
-    def click(self, name, x=10, y=10):
+    def click(self, name, x=10, y=10, button=Qt.LeftButton):
         """Click a point of an item."""
         position = self.find(name).mapToScene(QPointF(x, y)).toPoint()
-        QTest.mouseClick(self.window, Qt.LeftButton, pos=position)
+        QTest.mouseClick(self.window, button, pos=position)
