@@ -4,10 +4,14 @@ Bar 1.0 Bar.qml
 BarButton 1.0 BarButton.qml
 BarGroup 1.0 BarGroup.qml
 BarSlider 1.0 BarSlider.qml
+BlockedDialog 1.0 BlockedDialog.qml
 EditorWindow 1.0 EditorWindow.qml
+ErrorDialog 1.0 ErrorDialog.qml
 LevelControl 1.0 LevelControl.qml
 NumberBox 1.0 NumberBox.qml
 PanelCheckBox 1.0 PanelCheckBox.qml
+SaveStatus 1.0 SaveStatus.qml
 TextBox 1.0 TextBox.qml
 ToolPanel 1.0 ToolPanel.qml
 UndoButtons 1.0 UndoButtons.qml
+UnsavedDialog 1.0 UnsavedDialog.qml

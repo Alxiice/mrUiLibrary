@@ -1,6 +1,6 @@
 """Tests of the demos, except the square, which the other tests use."""
 import pytest
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtTest import QTest
 
 from demo import layers
@@ -105,3 +105,30 @@ def testHiddenLayerIsNotShown(layersDemo):
     layersDemo.click("visibleBox1", 14)
     assert not layersDemo.find("square1").isVisible()
     assert layersDemo.find("square0").isVisible()
+
+
+def isOpen(demo, dialog):
+    QTest.qWait(300)  # The dialogs open and close with an animation.
+    return demo.window.findChild(QObject, dialog).property("visible")
+
+
+@pytest.mark.parametrize("button, dialog", [
+    ("errorButton", "errorDialog"), ("blockButton", "blockedDialog")])
+def testComponentsDemoOpensTheDialogs(qmlWarnings, button, dialog):
+    demo = openDemo("Components.qml")
+    demo.window.setHeight(2000)
+    QTest.qWait(100)
+    demo.click(button)
+    assert isOpen(demo, dialog)
+
+
+def testBlockedWindowStaysBlockedWhenTheUserCancelsItsClosing(qmlWarnings):
+    demo = openDemo("Components.qml")
+    demo.window.setHeight(2000)
+    QTest.qWait(100)
+    demo.click("unsavedBox")
+    demo.click("blockButton")
+    demo.window.findChild(QObject, "closeButton").clicked.emit()
+    assert isOpen(demo, "unsavedDialog")
+    demo.window.findChild(QObject, "unsavedDialog").reject()
+    assert not isOpen(demo, "unsavedDialog") and isOpen(demo, "blockedDialog")
