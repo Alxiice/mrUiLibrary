@@ -27,6 +27,7 @@ ApplicationWindow {
     }
 
     palette {
+        // The texts do not use Theme.text, because Qt would also give it to the disabled texts.
         window: "#323437"
         windowText: "#c8c8c8"
         base: "#212325"
@@ -34,9 +35,9 @@ ApplicationWindow {
         button: "#3a3c3f"
         buttonText: "#c8c8c8"
         highlight: "#2a82da"
-        highlightedText: "#ffffff"
+        highlightedText: Theme.brightText
         toolTipBase: "#212325"
-        toolTipText: "#c8c8c8"
+        toolTipText: Theme.text
         placeholderText: "#80c8c8c8"
 
         disabled {
