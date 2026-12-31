@@ -2,13 +2,16 @@ import QtQuick
 import QtQuick.Controls
 
 /**
- * Slider of a bar. A blue line goes from its origin to the value.
+ * Slider of a bar. A blue line goes from its origin to the value. A double click asks for the
+ * default value, which the slider does not know.
  */
 
 Slider {
     id: root
 
     property real origin: (from + to) / 2  // Value where the line starts.
+
+    signal resetRequested()
 
     focusPolicy: Qt.ClickFocus  // Takes the keyboard back from the text boxes.
     implicitWidth: 140
@@ -20,6 +23,11 @@ Slider {
 
     PointHandler {
         id: mouse
+    }
+
+    TapHandler {
+        // Waits for the release, which also sets the value.
+        onDoubleTapped: Qt.callLater(root.resetRequested)
     }
 
     background: Rectangle {

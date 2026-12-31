@@ -321,6 +321,23 @@ def testSettingIsReset(setting):
     assert (setting.title(), setting.property("current")) == ("0", 0)
 
 
+def testDoubleClickOnTheSliderResetsTheSetting(setting):
+    QTest.mouseDClick(setting, Qt.LeftButton, pos=findPoint(setting, "HeightSlider", 0.9))
+    QTest.qWait(1)
+    assert setting.title().endswith(",0") and setting.property("current") == 0
+    assert setting.findChild(QObject, "HeightSlider").property("value") == 0
+
+
+def testDoubleClickOnTheSliderResetsTheLevel(demo):
+    slider = demo.find("GainSlider")
+    demo.click("GainSlider", slider.width() - 6)
+    assert slider.property("value") == 2
+    point = slider.mapToScene(QPointF(slider.width() - 6, 10)).toPoint()
+    QTest.mouseDClick(demo.window, Qt.LeftButton, pos=point)
+    QTest.qWait(1)
+    assert slider.property("value") == 1
+
+
 @pytest.mark.parametrize("typed, value", [("0.26", "0.3"), ("-7", "-1"), ("7", "1")])
 def testSettingKeepsTheTypedValueInItsRange(setting, typed, value):
     QTest.mouseClick(setting, Qt.LeftButton, pos=findPoint(setting, "HeightBox", 0.5))
