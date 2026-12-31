@@ -1,7 +1,7 @@
 """Attribute that keeps the work done in an editor."""
 import json
 
-from meshroom.core import desc
+from meshroom.core import desc  # pyright: ignore[reportMissingImports]
 
 
 class JsonParam(desc.StringParam):

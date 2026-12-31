@@ -9,7 +9,7 @@ authors = [{ name = "Alice Sonolet" }]
 dependencies = ["PySide6-Essentials>=6.8"]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = ["pyright", "pytest"]
 
 [tool.uv]
 # Plugins use the library from its folder, so only the dependencies are installed.
@@ -17,3 +17,10 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.pyright]
+venvPath = "example"
+venv = "venv"
+exclude = ["example", "tests"]
+reportUnusedImport = true
+reportUnusedVariable = true
