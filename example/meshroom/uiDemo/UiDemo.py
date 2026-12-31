@@ -14,14 +14,23 @@ Each click on a button opens another window.
 
     inputs = [
         desc.PushButtonParam(
+            name="openComponents",
+            label="Components",
+            description="See every component of the library, in its different states.",
+        ),
+        desc.PushButtonParam(
             name="openSquare",
             label="Square",
             description="Edit a square with tools and settings. Each change can be undone.",
         ),
     ]
 
+    # Meshroom calls the method that has the name of the button.
+
+    def onOpenComponentsClicked(self, node):
+        self._openDemo(node, "demo.components")
+
     def onOpenSquareClicked(self, node):
-        """Open a demo. Meshroom calls the method that has the name of the button."""
         self._openDemo(node, "demo.square")
 
     def _openDemo(self, node, module):

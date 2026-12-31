@@ -1,0 +1,371 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import MrUiLibrary
+
+/**
+ * Demo that shows every component of the library, in its different states.
+ */
+
+EditorWindow {
+    id: root
+
+    required property string nodeLabel
+
+    /// What the last component did.
+    property string lastAction: "Use a component to see what it does here"
+
+    title: `${nodeLabel} - Components`
+    minimumWidth: 720
+    minimumHeight: 400
+
+    /// Name and description of a component, with examples of it on the right.
+    component Example: RowLayout {
+        id: example
+
+        required property string name
+        required property string description
+        default property alias items: row.data
+
+        objectName: `${name}Example`
+        spacing: 24
+        Layout.fillWidth: true
+
+        Column {
+            spacing: 2
+            Layout.preferredWidth: 260
+            Layout.alignment: Qt.AlignTop
+
+            Label {
+                text: example.name
+                font.bold: true
+            }
+
+            Label {
+                width: parent.width
+                text: example.description
+                wrapMode: Text.Wrap
+                opacity: 0.7
+            }
+        }
+
+        Flow {
+            id: row
+            spacing: 8
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignTop
+        }
+    }
+
+    footer: Bar {
+        Label {
+            objectName: "lastAction"
+            text: root.lastAction
+        }
+    }
+
+    ScrollView {
+        anchors.fill: parent
+        contentWidth: availableWidth
+
+        ColumnLayout {
+            x: 24
+            y: 24
+            width: parent.width - 48
+            spacing: 24
+
+            TapHandler {
+                onPressedChanged: {
+                    if (pressed)
+                        parent.forceActiveFocus()  // Takes the keyboard back from the text boxes.
+                }
+            }
+
+            Example {
+                name: "EditorWindow"
+                description: "This window. It has the colors of Meshroom, and F11 fills the "
+                    + "screen."
+
+                BarButton {
+                    text: "Full screen"
+                    description: "Full screen (F11)"
+                    highlighted: root.visibility === Window.FullScreen
+                    onClicked: root.toggleFullScreen()
+                }
+            }
+
+            Example {
+                name: "Bar"
+                description: "Bar at the top or at the bottom of a window, like the one "
+                    + "below. It can hold any items."
+
+                Bar {
+                    background: Rectangle {
+                        color: palette.base
+                    }
+
+                    Label {
+                        text: "A bar with a text"
+                    }
+                }
+            }
+
+            Example {
+                name: "BarButton"
+                description: "Button with a text, an icon or both. Its tooltip shows its "
+                    + "shortcut: B, for the first one."
+
+                BarButton {
+                    objectName: "textButton"
+                    text: "Text"
+                    description: "Button with a shortcut"
+                    shortcut: "B"
+                    onClicked: root.lastAction = "BarButton: clicked"
+                }
+
+                BarButton {
+                    icon.source: Theme.icon("save")
+                    description: "Icon only"
+                    onClicked: root.lastAction = "BarButton: icon clicked"
+                }
+
+                BarButton {
+                    text: "Both"
+                    icon.source: Theme.icon("save")
+                    description: "Icon and text"
+                    onClicked: root.lastAction = "BarButton: icon and text clicked"
+                }
+
+                BarButton {
+                    text: "Flat"
+                    flat: true
+                    description: "Without a background"
+                    onClicked: root.lastAction = "BarButton: flat button clicked"
+                }
+
+                BarButton {
+                    text: "On or off"
+                    checkable: true
+                    highlighted: checked
+                    description: "Each click switches it"
+                    onToggled: root.lastAction = `BarButton: ${checked ? "on" : "off"}`
+                }
+
+                BarButton {
+                    text: "Disabled"
+                    enabled: false
+                    description: ""
+                }
+            }
+
+            Example {
+                name: "BarGroup"
+                description: "Dark frame around the buttons that belong together."
+
+                BarGroup {
+                    id: views
+
+                    property string current: "Front"
+
+                    Repeater {
+                        model: ["Front", "Side", "Top"]
+
+                        BarButton {
+                            required property string modelData
+
+                            text: modelData
+                            description: `${modelData} view`
+                            highlighted: views.current === modelData
+                            onClicked: {
+                                views.current = modelData
+                                root.lastAction = `BarGroup: ${modelData}`
+                            }
+                        }
+                    }
+                }
+            }
+
+            Example {
+                name: "UndoButtons"
+                description: "Undo and redo buttons of an undo stack. Here there is no stack, "
+                    + "so they are disabled. The Square and Layers demos have one."
+
+                UndoButtons {
+                    undoStack: null
+                }
+            }
+
+            Example {
+                name: "BarSlider"
+                description: "Slider, with a line from its center to the value."
+
+                BarSlider {
+                    objectName: "slider"
+                    value: 0.7
+                    onMoved: root.lastAction = `BarSlider: ${value.toFixed(2)}`
+                }
+
+                BarSlider {
+                    value: 0.3
+                    enabled: false
+                }
+            }
+
+            Example {
+                name: "LevelControl"
+                description: "Setting that is 1 by default, like a gain. Clicking its name "
+                    + "resets it."
+
+                LevelControl {
+                    name: "Gamma"
+                    minimum: 0.01
+                    onValueChanged: root.lastAction = `LevelControl: ${value.toFixed(2)}`
+                }
+            }
+
+            Example {
+                name: "TextBox"
+                description: "Enter applies the text. Escape or a click elsewhere cancels it."
+
+                TextBox {
+                    id: textBox
+
+                    property string current: "Some text"
+
+                    objectName: "textBox"
+                    shown: current
+                    description: "Type something, then press Enter"
+                    onSubmitted: typed => {
+                        current = typed
+                        root.lastAction = `TextBox: ${typed}`
+                    }
+                }
+
+                TextBox {
+                    shown: "Disabled"
+                    enabled: false
+                }
+            }
+
+            Example {
+                name: "NumberBox"
+                description: "Text box for a number, with a chosen number of decimals."
+
+                NumberBox {
+                    value: 12
+                    description: "Whole number"
+                    width: 60
+                    onEntered: entered => {
+                        value = entered
+                        root.lastAction = `NumberBox: ${entered}`
+                    }
+                }
+
+                NumberBox {
+                    value: 0.5
+                    decimals: 2
+                    description: "Two decimals"
+                    width: 60
+                    onEntered: entered => {
+                        value = entered
+                        root.lastAction = `NumberBox: ${entered}`
+                    }
+                }
+            }
+
+            Example {
+                name: "PanelCheckBox"
+                description: "Checkbox that is easy to see on the dark panels."
+
+                PanelCheckBox {
+                    text: "On or off"
+                    checked: true
+                    onToggled: root.lastAction = `PanelCheckBox: ${checked ? "on" : "off"}`
+                }
+
+                PanelCheckBox {
+                    text: "Disabled"
+                    checked: true
+                    enabled: false
+                }
+            }
+
+            Example {
+                name: "ToolPanel"
+                description: "Column on the side of a window, for the tools or anything else. "
+                    + "The Plain Window demo puts a slider in it."
+
+                ToolPanel {
+                    background: Rectangle {
+                        color: palette.base
+                    }
+
+                    Repeater {
+                        model: ["select", "plus", "minus"]
+
+                        BarButton {
+                            required property string modelData
+
+                            icon.source: Theme.icon(modelData)
+                            description: modelData
+                            onClicked: root.lastAction = `ToolPanel: ${modelData}`
+                        }
+                    }
+                }
+            }
+
+            Example {
+                name: "Theme"
+                description: "Colors that the palette of the window does not have, and icons."
+
+                Repeater {
+                    model: ["text", "brightText", "active", "control", "controlHovered",
+                            "controlPressed", "outline", "separator"]
+
+                    Column {
+                        id: swatch
+
+                        required property string modelData
+
+                        width: 100
+                        spacing: 4
+
+                        Rectangle {
+                            width: 28
+                            height: 28
+                            radius: 4
+                            color: Theme[swatch.modelData]
+                            border.color: Theme.outline
+                        }
+
+                        Label {
+                            text: swatch.modelData
+                        }
+                    }
+                }
+
+                BarGroup {
+                    Repeater {
+                        model: ["delete", "fullScreen", "minus", "plus", "redo", "save",
+                                "select", "undo"]
+
+                        BarButton {
+                            required property string modelData
+
+                            icon.source: Theme.icon(modelData)
+                            description: `Theme.icon("${modelData}")`
+                            flat: true
+                            onClicked: root.lastAction = description
+                        }
+                    }
+                }
+            }
+
+            Item {
+                Layout.preferredHeight: 24  // Space under the last example.
+            }
+        }
+    }
+}

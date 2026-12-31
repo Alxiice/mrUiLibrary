@@ -104,6 +104,11 @@ uv pip install --python example/venv -r pyproject.toml --group dev
   venv/Scripts/python -m demo.square
   ```
 
+| Demo | What it shows |
+|---|---|
+| `demo.components` | Every component, in its different states |
+| `demo.square` | Tools, settings and undo |
+
 ## Tests
 
 From the folder of the library, which must be named `mrUiLibrary`:

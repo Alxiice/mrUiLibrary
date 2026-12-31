@@ -11,8 +11,10 @@ class DemoWindow:
     """An open demo, with shortcuts to what the tests look at."""
 
     def __init__(self, nodeLabel="UiDemo_1", mainFile="Square.qml", Backend=square.Backend):
-        self.backend = Backend()
-        self.engine = openWindow(DEMO_FOLDER / mainFile, nodeLabel=nodeLabel, backend=self.backend)
+        properties = {"nodeLabel": nodeLabel}
+        if Backend:
+            self.backend = properties["backend"] = Backend()
+        self.engine = openWindow(DEMO_FOLDER / mainFile, **properties)
         self.window = self.engine.rootObjects()[0]
         self.activate()
 
