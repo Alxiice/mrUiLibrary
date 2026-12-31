@@ -11,6 +11,7 @@ from mrUiLibrary import Session
 
 # An editor without a window, which saves then writes what it receives.
 EDITOR = """
+import json
 import sys
 from PySide6.QtCore import QCoreApplication
 from mrUiLibrary import Session
@@ -20,7 +21,8 @@ session.saved.connect(lambda: print("node has", session.data, flush=True))
 session.nodeStateChanged.connect(lambda: print("node is", session.nodeState, flush=True))
 session.shown.connect(app.quit)
 session.listen()
-session.save("[1]")
+session.startWork([1], json.dumps)
+session.save()
 app.exec()
 """
 
@@ -33,9 +35,14 @@ def path(tmp_path):
     return path
 
 
+def save(session, work):
+    session.setWork(work)
+    session.save()
+
+
 def testSaveWritesTheDataInTheFile(path, capsys):
     session = Session(path)
-    session.save("[1]")
+    save(session, [1])
     assert (capsys.readouterr().out, session.isSaving) == ("saved\n", True)
     content = json.loads(path.read_text())
     assert (content["data"], content["inputs"]) == ("[1]", {"image": "/a.png"})
@@ -43,20 +50,53 @@ def testSaveWritesTheDataInTheFile(path, capsys):
     assert (session.isSaving, session.saveError, session.data) == (False, "", "[1]")
 
 
+def testWorkIsComparedWithTheOneInTheNode(path):
+    session = Session(path)
+    unsaved = [session.isUnsaved]
+    session.startWork((1,), json.dumps)  # A new node does not have it.
+    unsaved.append(session.isUnsaved)
+    session.save()
+    session.setWork((2,))  # A change before the answer.
+    session.receive("ok")
+    unsaved.append(session.isUnsaved)
+    session.setWork((1,))
+    unsaved.append(session.isUnsaved)
+    assert unsaved == [False, True, True, False]
+
+
+def testWorkOfTheNodeIsSavedAtTheStart(path):
+    path.write_text(json.dumps({"data": "[1]"}))
+    session = Session(path)
+    session.startWork((1,), json.dumps)
+    assert not session.isUnsaved
+    session.setWork((2,))
+    assert session.isUnsaved
+
+
+def testWorkIsOnlyTurnedIntoTextByASave(path):
+    texts = []
+    session = Session(path)
+    session.startWork(1, lambda work: texts.append(work) or "1")
+    session.setWork(2)
+    assert session.isUnsaved and texts == []
+    session.save()
+    assert texts == [2]
+
+
 def testSaveWorksAfterAFailedOne(path):
     session = Session(path)
     path.write_text("")  # What a full disk can leave.
-    session.save("[1]")
+    save(session, [1])
     assert json.loads(path.read_text())["nodeLabel"] == "Node"
 
 
 def testChangedNodeAsksForAReload(path, capsys):
     session = Session(path)
     session.receive("changed")
-    session.save("[1]")
+    session.save()
     session.reload()
     session.receive("same")
-    session.save("[1]")
+    session.save()
     assert capsys.readouterr().out == "savedForReload\nreload\nsaved\n"
 
 
@@ -64,7 +104,7 @@ def testFailedSaveSaysWhy(path):
     session = Session(path)
     path.unlink()
     path.mkdir()  # Nothing can be written there.
-    session.save("[1]")
+    session.save()
     assert session.saveError and not session.isSaving
 
 
@@ -74,7 +114,7 @@ def testSaveAfterMeshroomIsClosedSaysWhy(path, monkeypatch, capsys):
         monkeypatch.setattr(sys, "stdin", closedInput)
         session._readMessages()
     assert "closed" in session.saveError
-    session.save("[1]")
+    session.save()
     assert "not connected" in session.saveError and not session.isSaving
     assert capsys.readouterr().out == ""  # Writing to a closed Meshroom would be an error.
 
@@ -82,7 +122,7 @@ def testSaveAfterMeshroomIsClosedSaysWhy(path, monkeypatch, capsys):
 def testSessionWorksWithoutMeshroom(capsys):
     session = Session()
     session.listen()
-    session.save("[1]")
+    session.save()
     assert (session.inputs, session.data, capsys.readouterr().out) == ({}, "", "")
     assert "not connected" in session.saveError
 

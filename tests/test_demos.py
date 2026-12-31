@@ -234,6 +234,27 @@ def testChangeDuringASaveIsUnsaved(layersDemo):
     layersDemo.click("newButton")
     layersDemo.session.receive("ok")
     assert layersDemo.find("saveStatus").property("text") == "Unsaved changes"
+    layersDemo.click("undoButton")
+    assert layersDemo.find("saveStatus").property("text") == "Saved"
+
+
+def testUndoDuringASaveIsUnsaved(layersDemo):
+    layersDemo.click("saveButton")
+    layersDemo.session.receive("ok")
+    layersDemo.click("newButton")
+    layersDemo.click("saveButton")
+    layersDemo.click("undoButton")  # The layers that the node had before this save.
+    layersDemo.session.receive("ok")
+    assert layersDemo.find("saveStatus").property("text") == "Unsaved changes"
+
+
+def testDragIsUnsavedOnlyAtItsEnd(layersDemo):
+    layersDemo.click("saveButton")
+    layersDemo.session.receive("ok")
+    layersDemo.backend.previewOpacity(0.2)
+    assert not layersDemo.session.isUnsaved
+    layersDemo.backend.setOpacity(0.2)
+    assert layersDemo.session.isUnsaved
 
 
 def testRefusedSaveSaysWhy(layersDemo):
@@ -242,7 +263,7 @@ def testRefusedSaveSaysWhy(layersDemo):
     layersDemo.session.receive("refused: The node is computing.")
     text = layersDemo.find("saveStatus").property("text")
     assert text == "Not saved: The node is computing."
-    assert layersDemo.window.property("isUnsaved")
+    assert layersDemo.session.isUnsaved
 
 
 def testInvalidLayersAreRefused():

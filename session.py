@@ -14,6 +14,7 @@ The other side of the link is nodeLink/launcher.py.
 import json
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from threading import Thread
 from typing import Any
@@ -43,7 +44,11 @@ class Session(QObject):
         self._content: dict[str, Any] = content
         self.nodeLabel: str = content.get("nodeLabel", "No node")
         self.inputs: dict[str, Any] = content.get("inputs", {})  # Value of each input, by name.
-        self.data: str = content.get("data", "")  # Text of the last save. Empty for a new node.
+        self.data: str = content.get("data", "")  # Text in the node. Empty for a new node.
+        self._work: Any = None
+        self._nodeWork: Any = None  # The work that the node has. None for a new node.
+        self._sentWork: Any = None  # The work of the last save.
+        self._toText: Callable[[Any], str] = json.dumps
         self._isSaving: bool = False
         self._saveError: str = ""
         self._nodeState: str = "same"
@@ -55,8 +60,28 @@ class Session(QObject):
         if self._path:
             Thread(target=self._readMessages, daemon=True).start()
 
-    def save(self, data: str) -> None:
-        """Send a text to the node. The answer comes later: `saved`, or a new `saveError`.
+    def startWork(self, work: Any, toText: Callable[[Any], str]) -> None:
+        """Give the first work of the editor, which comes from `data` or is new.
+
+        work: any object that is never modified, like a state of an `UndoStack`.
+        toText: function that turns a work into a JSON text, for the node.
+        """
+        self._toText = toText
+        self._nodeWork = work if self.data else None
+        self.setWork(work)
+
+    def setWork(self, work: Any) -> None:
+        """Give the work of the editor after each change.
+
+        This is fast: `isUnsaved` compares it with the work in the node, and only `save` turns it
+        into a text.
+        """
+        self._work = work
+        self.saveChanged.emit()
+
+    @Slot()
+    def save(self) -> None:
+        """Send the work to the node. The answer comes later: `saved`, or a new `saveError`.
 
         If the node has changed, Meshroom starts the editor again after the save.
         """
@@ -64,7 +89,8 @@ class Session(QObject):
             self._setSave(error="Meshroom is not connected.")
             return
         # The file is not read again: a failed save can leave it empty.
-        self._content["data"] = data
+        self._content["data"] = self._toText(self._work)
+        self._sentWork = self._work
         try:
             self._path.write_text(json.dumps(self._content), "utf-8")
         except OSError as error:
@@ -82,6 +108,7 @@ class Session(QObject):
         """Apply a message of Meshroom."""
         if message == "ok":
             self.data = self._content["data"]
+            self._nodeWork = self._sentWork
             self._setSave()
             self.saved.emit()
         elif message.startswith(REFUSED):
@@ -107,6 +134,7 @@ class Session(QObject):
         self._saveError = error
         self.saveChanged.emit()
 
+    isUnsaved = Property(bool, lambda self: self._work != self._nodeWork, notify=saveChanged)
     isSaving = Property(bool, lambda self: self._isSaving, notify=saveChanged)
     saveError = Property(str, lambda self: self._saveError, notify=saveChanged)
     nodeState = Property(str, lambda self: self._nodeState, notify=nodeStateChanged)
