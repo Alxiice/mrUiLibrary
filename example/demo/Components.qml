@@ -509,6 +509,40 @@ EditorWindow {
             }
 
             Example {
+                name: "Controls of Qt"
+                description: "They have the colors of the window. The Layers demo also has a "
+                    + "SplitView, to resize its panel."
+
+                ComboBox {
+                    model: ["Normal", "Multiply", "Screen"]
+                    onActivated: root.lastAction = `ComboBox: ${currentText}`
+                }
+
+                SpinBox {
+                    value: 12
+                    onValueModified: root.lastAction = `SpinBox: ${value}`
+                }
+
+                Switch {
+                    text: "Switch"
+                    checked: true
+                    onToggled: root.lastAction = `Switch: ${checked}`
+                }
+
+                ProgressBar {
+                    width: 100
+                    height: 28
+                    value: 0.6
+                }
+
+                Slider {
+                    width: 100
+                    value: 0.6
+                    enabled: false
+                }
+            }
+
+            Example {
                 name: "Theme"
                 description: "Colors that the palette of the window does not have, and icons."
 

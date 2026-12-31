@@ -260,7 +260,7 @@ def testErrorOfAThreadIsShown(layersDemo, capsys):
     ("errorButton", "errorDialog"), ("blockButton", "blockedDialog")])
 def testComponentsDemoOpensTheDialogs(qmlWarnings, button, dialog):
     demo = openDemo("Components.qml")
-    demo.window.setHeight(2000)
+    demo.window.setHeight(3000)
     QTest.qWait(100)
     demo.click(button)
     assert isOpen(demo, dialog)
@@ -268,7 +268,7 @@ def testComponentsDemoOpensTheDialogs(qmlWarnings, button, dialog):
 
 def testBlockedWindowStaysBlockedWhenTheUserCancelsItsClosing(qmlWarnings):
     demo = openDemo("Components.qml")
-    demo.window.setHeight(2000)
+    demo.window.setHeight(3000)
     QTest.qWait(100)
     demo.click("unsavedBox")
     demo.click("blockButton")
