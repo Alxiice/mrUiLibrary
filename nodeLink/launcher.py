@@ -6,16 +6,17 @@ messages between them are described in session.py, which is the other side of th
 import json
 import logging
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
 from PySide6.QtCore import QCoreApplication, QProcess, QProcessEnvironment, QTimer
 
-_editors = []  # The open editors.
+_editors: list["Editor"] = []  # The open editors.
 
 
-def openEditor(node, module, inputs=(), saved=None):
+def openEditor(node, module: str, inputs: Sequence[str] = (), saved: str | None = None) -> None:
     """Open an editor of a node, or bring it forward if it is already open.
 
     module: Python module of the plugin that opens the window, as in `python -m module`.
@@ -33,13 +34,13 @@ def openEditor(node, module, inputs=(), saved=None):
     editor.launch()
 
 
-def _getScene():
+def _getScene() -> Any:
     """Return the open scene of Meshroom."""
     application: Any = QCoreApplication.instance()  # Meshroom adds activeProject to it.
     return application.activeProject
 
 
-def _readValue(attribute):
+def _readValue(attribute) -> Any:
     """Return the value of an input. The value of a list in Meshroom is a Qt object."""
     if attribute.type == "ListAttribute":
         return [item.value for item in attribute.value]
@@ -53,19 +54,20 @@ class Editor(QProcess):
     data. When one of them changes, the editor asks what to do with the work, then reloads.
     """
 
-    def __init__(self, node, module, inputs, saved):
+    def __init__(self, node, module: str, inputs: Sequence[str], saved: str | None) -> None:
         super().__init__(QCoreApplication.instance())
         self.node = node
         self.graph = node.graph
-        self.module = module
-        self.inputNames = inputs
-        self.saved = saved
-        self.identity = {}  # Name, inputs and data of the node that the editor shows.
-        self.nodeState = "same"  # Or "changed" or "deleted", as the editor knows it.
-        self.isReloading = False
-        self.errors = ""  # The end of what the editor wrote in its error output.
-        self.folder = TemporaryDirectory(prefix="meshroomEditor_")
-        self.sessionPath = Path(self.folder.name, "session.json")
+        self.module: str = module
+        self.inputNames: Sequence[str] = inputs
+        self.saved: str | None = saved
+        # Name, inputs and data of the node that the editor shows.
+        self.identity: dict[str, Any] = {}
+        self.nodeState: str = "same"  # Or "changed" or "deleted", as the editor knows it.
+        self.isReloading: bool = False
+        self.errors: str = ""  # The end of what the editor wrote in its error output.
+        self.folder: TemporaryDirectory[str] = TemporaryDirectory(prefix="meshroomEditor_")
+        self.sessionPath: Path = Path(self.folder.name, "session.json")
         self.readyReadStandardOutput.connect(self._readMessages)
         self.readyReadStandardError.connect(self._readErrors)
         self.finished.connect(self._onFinished)
@@ -74,7 +76,7 @@ class Editor(QProcess):
         timer.timeout.connect(self._checkNode)
         self.started.connect(timer.start)
 
-    def launch(self):
+    def launch(self) -> None:
         """Write the session file and start the process, for the node as it is now."""
         self.identity = self._readIdentity(self.node)
         self.nodeState = "same"
@@ -108,7 +110,7 @@ class Editor(QProcess):
         scene = _getScene()
         return scene.graph.node(self.node.getName()) if scene.graph is self.graph else None
 
-    def bringForward(self):
+    def bringForward(self) -> None:
         """Show the window of the editor above the others."""
         if sys.platform == "win32":
             # Windows lets a program come forward only if the current one allows it.
@@ -116,12 +118,12 @@ class Editor(QProcess):
             ctypes.windll.user32.AllowSetForegroundWindow(self.processId())
         self._send("show")
 
-    def showError(self, details):
+    def showError(self, details: str) -> None:
         """Show why the editor has stopped, in Meshroom's own dialog."""
         from meshroom.ui.scene import Message  # pyright: ignore[reportMissingImports]
         _getScene().error.emit(Message(self.node.nodeType, "The editor has stopped.", details))
 
-    def _readIdentity(self, node):
+    def _readIdentity(self, node) -> dict[str, Any]:
         """Return the name, the inputs and the saved data.
 
         A path changes with the node that writes it. The data changes without the editor when
@@ -131,7 +133,7 @@ class Editor(QProcess):
                 "inputs": {name: _readValue(node.attribute(name)) for name in self.inputNames},
                 "data": node.attribute(self.saved).value if self.saved else ""}
 
-    def _checkNode(self):
+    def _checkNode(self) -> None:
         """Tell the editor when its node changes, is deleted, or is the same again."""
         node = self.findNode()
         if node is None:
@@ -143,10 +145,10 @@ class Editor(QProcess):
             self.nodeState = state
             self._send(state)
 
-    def _send(self, message):
+    def _send(self, message: str) -> None:
         self.write(f"{message}\n".encode())
 
-    def _readMessages(self):
+    def _readMessages(self) -> None:
         while self.canReadLine():
             message = bytes(self.readLine().data()).strip()
             if message == b"reload":
@@ -161,7 +163,7 @@ class Editor(QProcess):
                 else:
                     self._send("ok")
 
-    def _reload(self):
+    def _reload(self) -> None:
         """Start the editor again, with the node as it is now."""
         node = self.findNode()
         if node is None:
@@ -170,7 +172,7 @@ class Editor(QProcess):
         self.isReloading = True
         self.kill()
 
-    def _save(self, canHaveChanged=False):
+    def _save(self, canHaveChanged: bool = False) -> str | None:
         """Put the data of the session file in the node. Return the problem, if any."""
         node = self.findNode()
         if node is None:
@@ -192,13 +194,13 @@ class Editor(QProcess):
             _getScene().undoStack.resetClean()
         return None
 
-    def _readErrors(self):
+    def _readErrors(self) -> None:
         """Write the errors of the editor in the log of Meshroom, and keep the last ones."""
         text = bytes(self.readAllStandardError().data()).decode("utf-8", "replace")
         logging.warning(f"[{self.module}] {text.rstrip()}")
         self.errors = (self.errors + text)[-2000:]
 
-    def _onFinished(self, exitCode):
+    def _onFinished(self, exitCode: int) -> None:
         if self.isReloading:
             self.isReloading = False
             self.launch()
@@ -207,7 +209,7 @@ class Editor(QProcess):
             self.showError("\n".join(self.errors.splitlines()[-3:]))
         self._delete()
 
-    def _delete(self):
+    def _delete(self) -> None:
         _editors.remove(self)
         self.folder.cleanup()
         self.deleteLater()

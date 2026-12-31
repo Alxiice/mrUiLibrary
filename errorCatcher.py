@@ -1,5 +1,6 @@
 """Errors of Python, for the window to show them."""
 import sys
+from types import TracebackType
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
@@ -12,20 +13,21 @@ class ErrorCatcher(QObject):
 
     messageChanged = Signal()
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self._message = ""
+        self._message: str = ""
         sys.excepthook = self._onError
 
     @Slot()
-    def clear(self):
+    def clear(self) -> None:
         self._setMessage("")
 
-    def _onError(self, kind, error, trace):
+    def _onError(self, kind: type[BaseException], error: BaseException,
+                 trace: TracebackType | None) -> None:
         sys.__excepthook__(kind, error, trace)  # The details stay in the console.
         self._setMessage(f"{kind.__name__}: {error}")
 
-    def _setMessage(self, message):
+    def _setMessage(self, message: str) -> None:
         self._message = message
         self.messageChanged.emit()
 

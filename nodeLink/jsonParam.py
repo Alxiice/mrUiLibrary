@@ -11,7 +11,7 @@ class JsonParam(desc.StringParam):
     focus. Refusing invalid JSON keeps the work.
     """
 
-    def validateValue(self, value):
+    def validateValue(self, value: str) -> str:
         """Return the text, or raise a ValueError if it is not valid JSON."""
         value = super().validateValue(value)
         if value:
