@@ -36,6 +36,11 @@ TextField {
         focus = false
     }
     Keys.onEscapePressed: focus = false
+    // These keys can also be shortcuts of the window. The box goes first.
+    Keys.onShortcutOverride: event => {
+        if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Escape].includes(event.key))
+            event.accepted = true
+    }
     onActiveFocusChanged: {
         // A menu or another window takes the keyboard for a moment, so the typed text stays.
         if (focusReason === Qt.PopupFocusReason || focusReason === Qt.ActiveWindowFocusReason)
