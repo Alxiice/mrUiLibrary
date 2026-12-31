@@ -16,11 +16,12 @@ import os
 import sys
 from pathlib import Path
 from threading import Thread
+from typing import Any
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 REFUSED = "refused: "
-NODE_STATES = ("same", "changed", "deleted")
+NODE_STATES: tuple[str, ...] = ("same", "changed", "deleted")
 
 
 class Session(QObject):
@@ -35,26 +36,26 @@ class Session(QObject):
     nodeStateChanged = Signal()
     _received = Signal(str)
 
-    def __init__(self, path=None):
+    def __init__(self, path: str | Path | None = None) -> None:
         super().__init__()
-        self._path = Path(path) if path else None
-        content = json.loads(self._path.read_text("utf-8")) if self._path else {}
-        self._content = content
-        self.nodeLabel = content.get("nodeLabel", "No node")
-        self.inputs = content.get("inputs", {})  # Value of each input, by name.
-        self.data = content.get("data", "")  # Text of the last save. Empty for a new node.
-        self._isSaving = False
-        self._saveError = ""
-        self._nodeState = "same"
+        self._path: Path | None = Path(path) if path else None
+        content: dict[str, Any] = json.loads(self._path.read_text("utf-8")) if self._path else {}
+        self._content: dict[str, Any] = content
+        self.nodeLabel: str = content.get("nodeLabel", "No node")
+        self.inputs: dict[str, Any] = content.get("inputs", {})  # Value of each input, by name.
+        self.data: str = content.get("data", "")  # Text of the last save. Empty for a new node.
+        self._isSaving: bool = False
+        self._saveError: str = ""
+        self._nodeState: str = "same"
         # The messages come from a thread, and Qt brings them to the thread of the window.
         self._received.connect(self.receive)
 
-    def listen(self):
+    def listen(self) -> None:
         """Receive the messages in a thread, as reading them blocks."""
         if self._path:
             Thread(target=self._readMessages, daemon=True).start()
 
-    def save(self, data):
+    def save(self, data: str) -> None:
         """Send a text to the node. The answer comes later: `saved`, or a new `saveError`.
 
         If the node has changed, Meshroom starts the editor again after the save.
@@ -73,11 +74,11 @@ class Session(QObject):
         print("saved" if self._nodeState == "same" else "savedForReload", flush=True)
 
     @Slot()
-    def reload(self):
+    def reload(self) -> None:
         """Ask Meshroom to start the editor again with the node as it is now, without saving."""
         print("reload", flush=True)
 
-    def receive(self, message):
+    def receive(self, message: str) -> None:
         """Apply a message of Meshroom."""
         if message == "ok":
             self.data = self._content["data"]
@@ -91,7 +92,7 @@ class Session(QObject):
             self._nodeState = message
             self.nodeStateChanged.emit()
 
-    def _readMessages(self):
+    def _readMessages(self) -> None:
         received = b""
         # Reading sys.stdin would keep it locked, and Python could not exit.
         while part := os.read(sys.stdin.fileno(), 4096):
@@ -101,7 +102,7 @@ class Session(QObject):
         self._path = None  # Another save cannot reach Meshroom.
         self._received.emit(f"{REFUSED}Meshroom is closed.")
 
-    def _setSave(self, isSaving=False, error=""):
+    def _setSave(self, isSaving: bool = False, error: str = "") -> None:
         self._isSaving = isSaving
         self._saveError = error
         self.saveChanged.emit()

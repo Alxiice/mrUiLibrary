@@ -1,14 +1,16 @@
 """Opening of the windows."""
 from pathlib import Path
+from typing import Any
 
 from PySide6.QtCore import Qt
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtGui import QWindow
+from PySide6.QtQml import QQmlApplicationEngine, QQmlError
 from PySide6.QtQuickControls2 import QQuickStyle
 
 QML_FOLDER = Path(__file__).parent / "qml"
 
 
-def createEngine():
+def createEngine() -> QQmlApplicationEngine:
     """Return a Qt engine that finds the components of the library, for `loadWindow`.
 
     A plugin can add what it needs to the engine first, such as an image provider.
@@ -20,7 +22,7 @@ def createEngine():
     return engine
 
 
-def loadWindow(engine, mainFile, **properties):
+def loadWindow(engine: QQmlApplicationEngine, mainFile: str | Path, **properties: Any) -> None:
     """Open the window that a QML file describes. The properties are given to this window.
 
     The window stays open as long as the engine exists.
@@ -29,7 +31,7 @@ def loadWindow(engine, mainFile, **properties):
     # Qt does not own the objects in the properties, and Python would delete them too early. This
     # function keeps them until the engine is destroyed, after the window.
     engine.destroyed.connect(lambda: properties.clear())
-    errors = []
+    errors: list[QQmlError] = []
     engine.warnings.connect(errors.extend)
     engine.load(mainFile)
     if not engine.rootObjects():
@@ -37,7 +39,7 @@ def loadWindow(engine, mainFile, **properties):
         raise RuntimeError(f"Cannot open '{mainFile}'.\n{details}")
 
 
-def openWindow(mainFile, **properties):
+def openWindow(mainFile: str | Path, **properties: Any) -> QQmlApplicationEngine:
     """Open the window that a QML file describes, and return its engine. See `loadWindow`.
 
     The file can use the components of the library with `import MrUiLibrary`.
@@ -47,7 +49,7 @@ def openWindow(mainFile, **properties):
     return engine
 
 
-def bringForward(window):
+def bringForward(window: QWindow) -> None:
     """Show the window above the others."""
     window.setWindowStates(window.windowStates() & ~Qt.WindowState.WindowMinimized)
     window.raise_()

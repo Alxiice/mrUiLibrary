@@ -3,13 +3,14 @@ import json
 import sys
 from dataclasses import asdict, dataclass, replace
 from itertools import count
+from typing import Any
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from demo.run import runDemo
-from mrUiLibrary import ErrorCatcher, UndoStack
+from mrUiLibrary import ErrorCatcher, Session, UndoStack
 
-COLORS = ("#2a82da", "#d9534f", "#5cb85c", "#e0a33c")
+COLORS: tuple[str, ...] = ("#2a82da", "#d9534f", "#5cb85c", "#e0a33c")
 
 
 @dataclass(frozen=True)
@@ -22,10 +23,11 @@ class Layer:
     visible: bool = True
 
 
-START = (Layer("Front", COLORS[1], 0.6), Layer("Middle", COLORS[2]), Layer("Back"))
+START: tuple[Layer, ...] = (
+    Layer("Front", COLORS[1], 0.6), Layer("Middle", COLORS[2]), Layer("Back"))
 
 
-def fromJson(text):
+def fromJson(text: str) -> tuple[Layer, ...]:
     """Return the layers of a node, or raise a ValueError."""
     try:
         return tuple(Layer(**values) for values in json.loads(text))
@@ -33,7 +35,7 @@ def fromJson(text):
         raise ValueError(f"Invalid layers: {error}") from error
 
 
-def toJson(layers):
+def toJson(layers: tuple[Layer, ...]) -> str:
     return json.dumps([asdict(layer) for layer in layers])
 
 
@@ -46,35 +48,37 @@ class Backend(QObject):
     layersChanged = Signal()
     selectedChanged = Signal()
 
-    def __init__(self, session):
+    def __init__(self, session: Session) -> None:
         super().__init__()
-        self._session = session
-        self._selected = 0  # -1 when there is no layer.
-        self._undoStack = UndoStack(fromJson(session.data) if session.data else START)
+        self._session: Session = session
+        self._selected: int = 0  # -1 when there is no layer.
+        self._undoStack: UndoStack = UndoStack(
+            fromJson(session.data) if session.data else START)
         if not session.data:
             self._undoStack.resetClean()  # The node does not have the first layers yet.
         self._undoStack.indexChanged.connect(self._onLayersChanged)
-        self._sentLayers = None  # The layers of the last save.
+        # The layers of the last save.
+        self._sentLayers: tuple[Layer, ...] | None = None
         session.saved.connect(self._onSaved)
 
     @Slot()
-    def save(self):
+    def save(self) -> None:
         """Send the layers to the node."""
         self._sentLayers = self._layers
         self._session.save(toJson(self._layers))
 
     @Slot()
-    def fail(self):
+    def fail(self) -> None:
         """Fail like a mistake in the code, to show what the window does."""
         raise RuntimeError("This error is only a test.")
 
     @Slot(int)
-    def select(self, index):
+    def select(self, index: int) -> None:
         self._selected = index
         self.selectedChanged.emit()
 
     @Slot()
-    def addLayer(self):
+    def addLayer(self) -> None:
         """Add a layer on top, and select it."""
         names = {layer.name for layer in self._layers}
         name = next(name for number in count(1) if (name := f"Layer {number}") not in names)
@@ -82,13 +86,13 @@ class Backend(QObject):
         self._undoStack.add((Layer(name), *self._layers))
 
     @Slot()
-    def deleteSelected(self):
+    def deleteSelected(self) -> None:
         layers = list(self._layers)
         del layers[self._selected]
         self._undoStack.add(tuple(layers))
 
     @Slot(int)
-    def moveSelected(self, offset):
+    def moveSelected(self, offset: int) -> None:
         """Move the selected layer in the list. A negative offset goes up."""
         layers = list(self._layers)
         layer = layers.pop(self._selected)
@@ -97,38 +101,38 @@ class Backend(QObject):
         self._undoStack.add(tuple(layers))
 
     @Slot(int, bool)
-    def setVisible(self, index, visible):
+    def setVisible(self, index: int, visible: bool) -> None:
         self._change(index, visible=visible)
 
     @Slot(str)
-    def rename(self, name):
+    def rename(self, name: str) -> None:
         self._change(self._selected, name=name)
 
     @Slot(str)
-    def setColor(self, color):
+    def setColor(self, color: str) -> None:
         self._change(self._selected, color=color)
 
     @Slot(float)
-    def setOpacity(self, opacity):
+    def setOpacity(self, opacity: float) -> None:
         self._change(self._selected, opacity=round(max(0, min(opacity, 1)), 2))
 
     @property
-    def _layers(self):
+    def _layers(self) -> tuple[Layer, ...]:
         return self._undoStack.state
 
-    def _change(self, index, **values):
+    def _change(self, index: int, **values: Any) -> None:
         """Replace a layer by a copy with other values, if they are new."""
         layers = list(self._layers)
         layers[index] = replace(layers[index], **values)
         if layers[index] != self._layers[index]:
             self._undoStack.add(tuple(layers))
 
-    def _onSaved(self):
+    def _onSaved(self) -> None:
         # The layers may have changed since they were sent.
         if self._layers is self._sentLayers:
             self._undoStack.setClean()
 
-    def _onLayersChanged(self):
+    def _onLayersChanged(self) -> None:
         # Undoing can remove the selected layer, or bring back the first one.
         self._selected = min(max(self._selected, 0), len(self._layers) - 1)
         self.layersChanged.emit()
