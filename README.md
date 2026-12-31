@@ -60,8 +60,8 @@ stack.state  # Paint(color="red")
 ```
 
 Give it to the window with `undoStack: backend.undoStack`, and the keys work. The stack belongs to
-this window: undoing here changes neither the other windows nor Meshroom. `example/demo` shows a
-complete case.
+this window: undoing here changes neither the other windows nor Meshroom. `example/demo/square.py`
+shows a complete case.
 
 | Python | Use |
 |---|---|
@@ -97,12 +97,19 @@ uv pip install --python example/venv -r pyproject.toml --group dev
 ```
 
 - **In Meshroom:** add the `example` folder to the `MESHROOM_PLUGINS_PATH` environment variable, and
-  start Meshroom. Add a `UiDemo` node and click **Open Demo**.
+  start Meshroom. Add a `UiDemo` node and click one of its buttons.
 - **Without Meshroom,** from the `example` folder. On Linux, use `venv/bin/python`.
 
   ```
-  venv/Scripts/python -m demo
+  venv/Scripts/python -m demo.square
   ```
+
+| Demo | What it shows |
+|---|---|
+| `demo.components` | Every component, in its different states |
+| `demo.square` | Tools, settings and undo |
+| `demo.layers` | A list with undo, and a slider that adds one undo step per drag |
+| `demo.plainWindow` | A window of Qt with its own colors, which only uses some components |
 
 ## Tests
 

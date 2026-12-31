@@ -18,7 +18,7 @@ def window(qmlWarnings):
 
 def testWindowReceivesItsProperties(window):
     assert window.isVisible()
-    assert window.title() == "UiDemo_1 - mrUiLibrary demo"
+    assert window.title() == "UiDemo_1 - Square"
 
 
 @pytest.mark.parametrize("state", [Qt.WindowNoState, Qt.WindowMaximized])
