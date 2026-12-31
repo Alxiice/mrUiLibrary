@@ -3,10 +3,12 @@ import gc
 
 import pytest
 from PySide6.QtCore import QObject, Qt
+from PySide6.QtGui import QImage
+from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtTest import QTest
 
 from demoWindow import DemoWindow
-from mrUiLibrary import bringForward, openWindow
+from mrUiLibrary import bringForward, createEngine, loadWindow, openWindow
 
 
 @pytest.fixture
@@ -50,6 +52,22 @@ def testWindowKeepsTheObjectsOfItsPropertiesUntilItCloses(openQml):
     gc.collect()
     assert window.title() == "backend"
     # After the test, QML reports an error if the object is deleted before the window.
+
+
+def testPluginAddsAnImageProviderToTheEngine(qmlWarnings, tmp_path):
+    class Provider(QQuickImageProvider):
+        def requestImage(self, address, size, requestedSize):
+            return QImage(int(address), 1, QImage.Format_RGB888)
+
+    path = tmp_path / "Main.qml"
+    path.write_text("import QtQuick\nimport MrUiLibrary\nEditorWindow {\n"
+                    "Image { id: image; source: 'image://plugin/12' }\n"
+                    "title: image.implicitWidth }")
+    engine = createEngine()
+    provider = Provider(QQuickImageProvider.Image)
+    engine.addImageProvider("plugin", provider)
+    loadWindow(engine, path)
+    assert engine.rootObjects()[0].title() == "12"
 
 
 def testFileWithAnErrorIsReported(app, tmp_path):
