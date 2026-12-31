@@ -383,6 +383,16 @@ EditorWindow {
             }
 
             Example {
+                name: "TaskProgress"
+                description: "Text and progress of a work done in the background. The Layers demo "
+                    + "has a real one."
+
+                TaskProgress {
+                    task: ({ isRunning: true, progress: 0.6, text: "Loading textures (3 of 5)" })
+                }
+            }
+
+            Example {
                 name: "UnsavedDialog"
                 description: "Asks before closing a window with unsaved changes. Check the box, "
                     + "then close this window."

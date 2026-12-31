@@ -1,6 +1,7 @@
 """Tests of the demos, except the square, which the other tests use."""
 import json
 import sys
+import threading
 
 import pytest
 from PySide6.QtCore import QObject, QPointF, Qt
@@ -21,7 +22,8 @@ def openDemo(mainFile, **properties):
 @pytest.fixture
 def layersDemo(qmlWarnings, tmp_path, monkeypatch):
     """The demo of the layers, on a new node."""
-    monkeypatch.setattr(sys, "excepthook", sys.excepthook)  # Put back after the test.
+    for module in (sys, threading):
+        monkeypatch.setattr(module, "excepthook", module.excepthook)  # Put back after the test.
     path = tmp_path / "session.json"
     path.write_text(json.dumps({"nodeLabel": "UiDemo_1", "data": "",
                                 "inputs": {"background": "#203040"}}))
@@ -76,6 +78,19 @@ def testLayersAreAddedMovedAndDeleted(layersDemo):
     for _ in range(3):
         layersDemo.press(Qt.Key_Z, Qt.ControlModifier)
     assert names(layersDemo) == ["Front", "Middle", "Back"]
+
+
+def testWindowIsUsableWhileALayerLoads(layersDemo, monkeypatch):
+    monkeypatch.setattr(layers.time, "sleep", lambda duration: mayEnd.wait(5))
+    mayEnd = threading.Event()
+    layersDemo.click("loadButton")
+    assert not layersDemo.find("loadButton").property("enabled")
+    layersDemo.click("newButton")
+    assert names(layersDemo) == ["Layer 1", "Front", "Middle", "Back"]
+    mayEnd.set()
+    while layersDemo.backend.task.isRunning:
+        QTest.qWait(1)
+    assert names(layersDemo) == ["Loaded", "Layer 1", "Front", "Middle", "Back"]
 
 
 def testLayersCanAllBeDeleted(layersDemo):
@@ -229,6 +244,16 @@ def testErrorOfAClickIsShown(layersDemo, qmlWarnings, capsys):
         assert not isOpen(layersDemo, "errorDialog")
     assert "RuntimeError: This error is only a test." in capsys.readouterr().err
     qmlWarnings.clear()  # Qt also reports this error.
+
+
+def testErrorOfAThreadIsShown(layersDemo, capsys):
+    layersDemo.click("failInBackgroundButton")
+    for thread in threading.enumerate():
+        if thread is not threading.main_thread():
+            thread.join(5)
+    QTest.qWait(1)
+    assert isOpen(layersDemo, "errorDialog")
+    assert "RuntimeError: This error is only a test." in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("button, dialog", [

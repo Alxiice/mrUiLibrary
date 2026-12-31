@@ -37,10 +37,26 @@ EditorWindow {
             }
 
             BarButton {
+                objectName: "loadButton"
+                text: "Load"
+                description: "Add a layer that takes time to load, in the background"
+                enabled: !root.backend.task.isRunning
+                onClicked: root.backend.loadLayer()
+            }
+
+            BarButton {
                 objectName: "failButton"
                 text: "Fail"
                 description: "Make an error in Python, to see how the window shows it"
                 onClicked: root.backend.fail()
+            }
+
+            BarButton {
+                objectName: "failInBackgroundButton"
+                text: "Fail in Background"
+                description: "Make an error in the thread of a work"
+                enabled: !root.backend.task.isRunning
+                onClicked: root.backend.failInBackground()
             }
 
             SaveStatus {
@@ -133,6 +149,12 @@ EditorWindow {
                         }
                     }
                 }
+            }
+
+            TaskProgress {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 20
+                task: root.backend.task
             }
         }
 

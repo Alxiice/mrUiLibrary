@@ -1,6 +1,8 @@
 """Demo that edits a list of layers and saves it in its node. The interface is in Layers.qml."""
 import json
 import sys
+import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from itertools import count
 from typing import Any
@@ -8,7 +10,7 @@ from typing import Any
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from demo.run import runDemo
-from mrUiLibrary import ErrorCatcher, Session, UndoStack
+from mrUiLibrary import BackgroundTask, ErrorCatcher, Session, UndoStack
 
 COLORS: tuple[str, ...] = ("#2a82da", "#d9534f", "#5cb85c", "#e0a33c")
 
@@ -39,6 +41,14 @@ def toJson(layers: tuple[Layer, ...]) -> str:
     return json.dumps([asdict(layer) for layer in layers])
 
 
+def loadSlowly(report: Callable[[float, str], None]) -> Layer:
+    """Return a layer after some time, like the reading of a large file."""
+    for step in range(10):
+        report(step / 10, f"Loading the layer ({step + 1} of 10)")
+        time.sleep(0.2)
+    return Layer("Loaded", COLORS[3])
+
+
 class Backend(QObject):
     """Gives the layers to QML, and keeps each change in the undo stack.
 
@@ -51,6 +61,7 @@ class Backend(QObject):
     def __init__(self, session: Session) -> None:
         super().__init__()
         self._session: Session = session
+        self._task: BackgroundTask = BackgroundTask()
         self._selected: int = 0  # -1 when there is no layer.
         self._undoStack: UndoStack = UndoStack(
             fromJson(session.data) if session.data else START)
@@ -72,6 +83,11 @@ class Backend(QObject):
         """Fail like a mistake in the code, to show what the window does."""
         raise RuntimeError("This error is only a test.")
 
+    @Slot()
+    def failInBackground(self) -> None:
+        """Fail in the thread of a work."""
+        self._task.run(lambda report: self.fail(), self._addOnTop)
+
     @Slot(int)
     def select(self, index: int) -> None:
         self._selected = index
@@ -82,8 +98,12 @@ class Backend(QObject):
         """Add a layer on top, and select it."""
         names = {layer.name for layer in self._layers}
         name = next(name for number in count(1) if (name := f"Layer {number}") not in names)
-        self._selected = 0
-        self._undoStack.add((Layer(name), *self._layers))
+        self._addOnTop(Layer(name))
+
+    @Slot()
+    def loadLayer(self) -> None:
+        """Add a layer that takes time to load."""
+        self._task.run(loadSlowly, self._addOnTop)
 
     @Slot()
     def deleteSelected(self) -> None:
@@ -125,6 +145,10 @@ class Backend(QObject):
     def _layers(self) -> tuple[Layer, ...]:
         return self._undoStack.state
 
+    def _addOnTop(self, layer: Layer) -> None:
+        self._selected = 0
+        self._undoStack.add((layer, *self._layers))
+
     def _copyAndChange(self, index: int, **values: Any) -> tuple[Layer, ...]:
         """Return the layers, with other values in one of them."""
         layers = list(self._layers)
@@ -143,6 +167,7 @@ class Backend(QObject):
         self.selectedChanged.emit()
 
     undoStack = Property(QObject, lambda self: self._undoStack, constant=True)
+    task = Property(QObject, lambda self: self._task, constant=True)
     background = Property(str, lambda self: self._session.inputs.get("background", "#16181a"),
                           constant=True)
     colors = Property(list, lambda self: list(COLORS), constant=True)
