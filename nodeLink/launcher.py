@@ -8,6 +8,7 @@ import logging
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 
 from PySide6.QtCore import QCoreApplication, QProcess, QProcessEnvironment, QTimer
 
@@ -32,6 +33,12 @@ def openEditor(node, module, inputs=(), saved=None):
     editor.launch()
 
 
+def _getScene():
+    """Return the open scene of Meshroom."""
+    application: Any = QCoreApplication.instance()  # Meshroom adds activeProject to it.
+    return application.activeProject
+
+
 def _readValue(attribute):
     """Return the value of an input. The value of a list in Meshroom is a Qt object."""
     if attribute.type == "ListAttribute":
@@ -53,7 +60,7 @@ class Editor(QProcess):
         self.module = module
         self.inputNames = inputs
         self.saved = saved
-        self.identity = None  # Name, inputs and data of the node that the editor shows.
+        self.identity = {}  # Name, inputs and data of the node that the editor shows.
         self.nodeState = "same"  # Or "changed" or "deleted", as the editor knows it.
         self.isReloading = False
         self.errors = ""  # The end of what the editor wrote in its error output.
@@ -98,7 +105,7 @@ class Editor(QProcess):
         A deleted node comes back as another object when the deletion is undone, so the node is
         found by its name. A deleted object keeps getName(), but not the name property.
         """
-        scene = QCoreApplication.instance().activeProject
+        scene = _getScene()
         return scene.graph.node(self.node.getName()) if scene.graph is self.graph else None
 
     def bringForward(self):
@@ -112,8 +119,7 @@ class Editor(QProcess):
     def showError(self, details):
         """Show why the editor has stopped, in Meshroom's own dialog."""
         from meshroom.ui.scene import Message
-        QCoreApplication.instance().activeProject.error.emit(
-            Message(self.node.nodeType, "The editor has stopped.", details))
+        _getScene().error.emit(Message(self.node.nodeType, "The editor has stopped.", details))
 
     def _readIdentity(self, node):
         """Return the name, the inputs and the saved data.
@@ -142,7 +148,7 @@ class Editor(QProcess):
 
     def _readMessages(self):
         while self.canReadLine():
-            message = bytes(self.readLine()).strip()
+            message = bytes(self.readLine().data()).strip()
             if message == b"reload":
                 self._reload()
             elif message in (b"saved", b"savedForReload"):
@@ -183,12 +189,12 @@ class Editor(QProcess):
             self.identity["data"] = data
             # The editor has its own history, so this adds no undo step in Meshroom.
             # Meshroom must still know that the project has changed, to offer to save it.
-            QCoreApplication.instance().activeProject.undoStack.resetClean()
+            _getScene().undoStack.resetClean()
         return None
 
     def _readErrors(self):
         """Write the errors of the editor in the log of Meshroom, and keep the last ones."""
-        text = bytes(self.readAllStandardError()).decode("utf-8", "replace")
+        text = bytes(self.readAllStandardError().data()).decode("utf-8", "replace")
         logging.warning(f"[{self.module}] {text.rstrip()}")
         self.errors = (self.errors + text)[-2000:]
 

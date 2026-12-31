@@ -3,7 +3,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QProcess
+from PySide6.QtCore import QByteArray, QProcess
 from PySide6.QtGui import QUndoStack
 
 from mrUiLibrary.nodeLink import launcher
@@ -63,7 +63,7 @@ def editor(app, monkeypatch):
 
 def receive(editor, message):
     """Give a message of the editor to Meshroom's side."""
-    lines = [message + b"\n"]
+    lines = [QByteArray(message + b"\n")]
     editor.canReadLine = lambda: bool(lines)
     editor.readLine = lines.pop
     editor._readMessages()

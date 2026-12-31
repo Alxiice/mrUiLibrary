@@ -37,8 +37,8 @@ class Session(QObject):
 
     def __init__(self, path=None):
         super().__init__()
-        self._path = path and Path(path)
-        content = json.loads(self._path.read_text("utf-8")) if path else {}
+        self._path = Path(path) if path else None
+        content = json.loads(self._path.read_text("utf-8")) if self._path else {}
         self._content = content
         self.nodeLabel = content.get("nodeLabel", "No node")
         self.inputs = content.get("inputs", {})  # Value of each input, by name.
@@ -67,7 +67,7 @@ class Session(QObject):
         try:
             self._path.write_text(json.dumps(self._content), "utf-8")
         except OSError as error:
-            self._setSave(error=error.strerror)
+            self._setSave(error=str(error.strerror))
             return
         self._setSave(isSaving=True)
         print("saved" if self._nodeState == "same" else "savedForReload", flush=True)

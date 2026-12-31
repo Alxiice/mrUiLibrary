@@ -49,6 +49,6 @@ def openWindow(mainFile, **properties):
 
 def bringForward(window):
     """Show the window above the others."""
-    window.setWindowStates(window.windowStates() & ~Qt.WindowMinimized)
+    window.setWindowStates(window.windowStates() & ~Qt.WindowState.WindowMinimized)
     window.raise_()
     window.requestActivate()
