@@ -46,6 +46,7 @@ EditorWindow {
             BarButton {
                 objectName: "loadButton"
                 text: "Load"
+                icon.source: Theme.icon("image")
                 description: "Add a layer that takes time to load, in the background"
                 enabled: !root.backend.task.isRunning
                 onClicked: root.backend.loadLayer()
@@ -86,6 +87,19 @@ EditorWindow {
                     root.backend.save()
                 }
             }
+        }
+    }
+
+    footer: StatusBar {
+        hint: "Zoom: wheel    Pan: middle button    Fit: F"
+
+        Label {
+            text: `${Math.round(view.zoom * 100)} %`
+        }
+
+        Label {
+            objectName: "pixelLabel"
+            text: view.hovered ? `${view.pixel.x}, ${view.pixel.y}` : ""
         }
     }
 
@@ -172,6 +186,7 @@ EditorWindow {
 
         Pane {
             focusPolicy: Qt.ClickFocus
+            padding: 0
             SplitView.preferredWidth: 280
             SplitView.minimumWidth: 240
 
@@ -179,8 +194,15 @@ EditorWindow {
                 anchors.fill: parent
                 spacing: 8
 
+                PanelTitle {
+                    text: "Layers"
+                    Layout.fillWidth: true
+                }
+
                 RowLayout {
                     spacing: 4
+                    Layout.leftMargin: 10
+                    Layout.rightMargin: 10
 
                     BarButton {
                         objectName: "newButton"
@@ -197,7 +219,7 @@ EditorWindow {
 
                     BarButton {
                         objectName: "upButton"
-                        text: "↑"
+                        icon.source: Theme.icon("up")
                         description: "Move the layer up"
                         shortcut: "Ctrl+Up"
                         enabled: root.backend.selected > 0
@@ -206,7 +228,7 @@ EditorWindow {
 
                     BarButton {
                         objectName: "downButton"
-                        text: "↓"
+                        icon.source: Theme.icon("down")
                         description: "Move the layer down"
                         shortcut: "Ctrl+Down"
                         enabled: root.selectedLayer !== null
@@ -240,6 +262,7 @@ EditorWindow {
 
                         required property int index
                         readonly property var shownLayer: root.backend.layers[index] ?? null
+                        readonly property bool isVisible: shownLayer?.visible ?? false
 
                         objectName: `row${index}`
                         width: ListView.view.width
@@ -255,16 +278,19 @@ EditorWindow {
                             }
                         }
 
-                        PanelCheckBox {
-                            objectName: `visibleBox${row.index}`
+                        BarButton {
+                            objectName: `visibleButton${row.index}`
+                            x: 4
                             anchors.verticalCenter: parent.verticalCenter
-                            checked: row.shownLayer?.visible ?? false
-                            onToggled: root.backend.setVisible(row.index, checked)
+                            icon.source: Theme.icon(row.isVisible ? "visible" : "hidden")
+                            description: row.isVisible ? "Hide the layer" : "Show the layer"
+                            flat: true
+                            onClicked: root.backend.setVisible(row.index, !row.isVisible)
                         }
 
                         Label {
                             anchors.fill: parent
-                            anchors.leftMargin: 36
+                            anchors.leftMargin: 42
                             text: row.shownLayer?.name ?? ""
                             textFormat: Text.PlainText
                             verticalAlignment: Text.AlignVCenter
@@ -273,8 +299,15 @@ EditorWindow {
                     }
                 }
 
+                PanelTitle {
+                    text: root.selectedLayer?.name ?? "No layer"
+                    Layout.fillWidth: true
+                }
+
                 GridLayout {
                     enabled: root.selectedLayer !== null
+                    Layout.margins: 10
+                    Layout.topMargin: 0
                     columns: 2
                     columnSpacing: 12
                     rowSpacing: 8
@@ -295,27 +328,12 @@ EditorWindow {
                         text: "Color"
                     }
 
-                    BarGroup {
-                        Repeater {
-                            model: root.backend.colors
-
-                            BarButton {
-                                id: swatch
-
-                                required property string modelData
-
-                                objectName: modelData
-                                description: modelData
-                                highlighted: root.selectedLayer?.color === modelData
-                                onClicked: root.backend.setColor(modelData)
-                                contentItem: Rectangle {
-                                    implicitWidth: 18
-                                    implicitHeight: 18
-                                    radius: 3
-                                    color: swatch.modelData
-                                }
-                            }
-                        }
+                    ColorField {
+                        objectName: "colorField"
+                        value: root.selectedLayer?.color ?? "black"
+                        onPreviewed: value => root.backend.previewColor(value)
+                        onEdited: value => root.backend.setColor(value)
+                        onPreviewCanceled: root.backend.undoStack.cancelPreview()
                     }
 
                     SettingRow {

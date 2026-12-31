@@ -5,6 +5,7 @@ import threading
 
 import pytest
 from PySide6.QtCore import QObject, QPointF, Qt
+from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 
 from demo import layers
@@ -120,6 +121,22 @@ def testDraggedSliderIsOneUndoStep(layersDemo):
     assert not layersDemo.backend.undoStack.canUndo()
 
 
+def testChosenColorIsShownThenUndone(layersDemo):
+    layersDemo.click("colorField")
+    dialog = layersDemo.window.findChild(QObject, "colorDialog")
+    dialog.setProperty("selectedColor", QColor("#123456"))
+    assert layersDemo.find("square0").property("color").name() == "#123456"
+    dialog.reject()
+    assert layersDemo.find("square0").property("color").name() == layers.COLORS[1]
+    layersDemo.click("colorField")
+    dialog.setProperty("selectedColor", QColor("#123456"))
+    dialog.accept()
+    layersDemo.activate()
+    layersDemo.press(Qt.Key_Z, Qt.ControlModifier)
+    assert layersDemo.find("square0").property("color").name() == layers.COLORS[1]
+    assert not layersDemo.backend.undoStack.canUndo()
+
+
 def testFirstLayerIsOnTop(layersDemo):
     # A place where the middle layer is over the back one, outside of the front one.
     position = layersDemo.find("square2").mapToScene(QPointF(100, 30)).toPoint()
@@ -133,13 +150,13 @@ def testClickSelectsTheSquareOnTop(layersDemo):
     layersDemo.click("square0", 150, 150)  # The square 1 is below this point.
     assert layersDemo.backend.selected == 0
     assert not layersDemo.find("nameBox").hasActiveFocus()
-    layersDemo.click("visibleBox0", 14)
+    layersDemo.click("visibleButton0", 14)
     layersDemo.click("square0", 150, 150)
     assert layersDemo.backend.selected == 1  # A hidden square lets the click through.
 
 
 def testHiddenLayerIsNotShown(layersDemo):
-    layersDemo.click("visibleBox1", 14)
+    layersDemo.click("visibleButton1", 14)
     assert not layersDemo.find("square1").isVisible()
     assert layersDemo.find("square0").isVisible()
 
