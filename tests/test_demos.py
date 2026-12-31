@@ -4,7 +4,7 @@ import sys
 import threading
 
 import pytest
-from PySide6.QtCore import QObject, QPointF, Qt
+from PySide6.QtCore import QObject, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QGuiApplication
 from PySide6.QtTest import QTest
 
@@ -92,6 +92,29 @@ def testWindowIsUsableWhileALayerLoads(layersDemo, monkeypatch):
     while layersDemo.backend.task.isRunning:
         QTest.qWait(1)
     assert names(layersDemo) == ["Loaded", "Layer 1", "Front", "Middle", "Back"]
+
+
+def testLayerIsMovedByDraggingItsRow(layersDemo):
+    row = layersDemo.find("row0")
+    start = row.mapToScene(QPointF(100, 10)).toPoint()
+    QTest.mousePress(layersDemo.window, Qt.LeftButton, pos=start)
+    for y in range(0, 80, 5):
+        QTest.mouseMove(layersDemo.window, start + QPoint(0, y))
+    QTest.mouseRelease(layersDemo.window, Qt.LeftButton, pos=start + QPoint(0, 75))
+    assert names(layersDemo) == ["Middle", "Back", "Front"]
+    assert layersDemo.backend.selected == 2  # The same layer.
+    layersDemo.press(Qt.Key_Z, Qt.ControlModifier)
+    assert names(layersDemo) == ["Front", "Middle", "Back"]
+
+
+def testLayerIsMovedByDraggingItsEye(layersDemo):
+    layersDemo.backend.select(1)
+    start = layersDemo.find("visibleButton0").mapToScene(QPointF(10, 10)).toPoint()
+    QTest.mousePress(layersDemo.window, Qt.LeftButton, pos=start)
+    for y in range(0, 80, 5):
+        QTest.mouseMove(layersDemo.window, start + QPoint(0, y))
+    QTest.mouseRelease(layersDemo.window, Qt.LeftButton, pos=start + QPoint(0, 75))
+    assert names(layersDemo) == ["Middle", "Back", "Front"]
 
 
 def testLayersCanAllBeDeleted(layersDemo):
