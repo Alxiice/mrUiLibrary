@@ -103,6 +103,8 @@ shows a complete case.
 | `ToolPanel` | Column on the side of the window, for the tools or anything else |
 | `UndoButtons` | Undo and redo buttons of an undo stack |
 | `TaskProgress` | Text and progress of a `BackgroundTask` |
+| `LoadingCover` | Blocks a panel while something loads in it, and keeps the rest of the window usable |
+| `LoadingIndicator` | Animation of the Meshroom logo, or of another shader |
 | `SaveStatus` | Says whether the node has the current data |
 | `UnsavedDialog` | Asks before closing a window with unsaved changes |
 | `BlockedDialog` | Blocks the window when the name, the inputs or the saved data of its node change. It asks whether to save the work, then the window reloads |
@@ -131,6 +133,22 @@ self._task.run(load, self._showTextures)  # _showTextures receives the list, and
 `TaskProgress { task: backend.task }` shows the progress. A task does one work at a time: check its
 `isRunning` before `run`, or disable the button. Python only runs one thread at a time: the
 window stays smooth if most of the time is spent in libraries such as NumPy, OpenImageIO or Qt.
+
+To block a panel while its data loads, put a `LoadingCover` at the end of this panel:
+
+```qml
+LoadingCover {
+    running: backend.task.isRunning
+    text: backend.task.text
+    shader: Qt.resolvedUrl("shaders/myIndicator.frag.qsb")  // Optional: another animation.
+}
+```
+
+It cannot go directly in a `ColumnLayout` or another layout: put both in a `Pane`. In a `ToolPanel`,
+set its parent: `ToolPanel { id: tools; LoadingCover { parent: tools; running: ... } }`.
+
+The demo has a short example, [ring.frag](example/demo/shaders/ring.frag), which says how to compile
+it. The compiler, `pyside6-qsb`, needs the `PySide6-Addons` package.
 
 ## Open the window from a node
 
@@ -207,7 +225,7 @@ uv pip install --python example/venv -r pyproject.toml --group dev
 |---|---|
 | `demo.components` | Every component, in its different states |
 | `demo.square` | Tools, settings and undo |
-| `demo.layers` | A list saved in the node, with undo, the dialogs, and a slider that adds one undo step per drag |
+| `demo.layers` | An image editor saved in the node: zoom, layers to drag, undo, dialogs, and a work in the background |
 | `demo.plainWindow` | A window of Qt with its own colors, which only uses some components |
 
 ## Tests

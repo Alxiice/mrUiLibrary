@@ -520,6 +520,53 @@ EditorWindow {
             }
 
             Example {
+                name: "LoadingIndicator"
+                description: "Animation to wait. The second one uses a shader of the demo, with "
+                    + "its own settings."
+
+                LoadingIndicator {}
+
+                LoadingIndicator {
+                    property real thickness: 0.12
+                    property color ringColor: "#e0a33a"
+
+                    loopDuration: 1000
+                    fragmentShader: Qt.resolvedUrl("shaders/ring.frag.qsb")
+                }
+            }
+
+            Example {
+                name: "LoadingCover"
+                description: "Blocks a panel while something loads in it. Here, it takes three "
+                    + "seconds. The Layers demo has a real one."
+
+                Rectangle {
+                    width: 300
+                    height: 120
+                    color: palette.base
+
+                    BarButton {
+                        objectName: "loadButton"
+                        x: 10
+                        y: 10
+                        text: "Load"
+                        description: "Block this panel"
+                        onClicked: loading.start()
+                    }
+
+                    LoadingCover {
+                        running: loading.running
+                        text: "Loading textures"
+                    }
+
+                    Timer {
+                        id: loading
+                        interval: 3000
+                    }
+                }
+            }
+
+            Example {
                 name: "TaskProgress"
                 description: "Text and progress of a work done in the background. The Layers demo "
                     + "has a real one."

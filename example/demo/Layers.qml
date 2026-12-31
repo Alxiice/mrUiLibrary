@@ -347,6 +347,11 @@ EditorWindow {
                     }
                 }
             }
+
+            // Blocks the panel while a layer loads. The view stays usable.
+            LoadingCover {
+                running: root.backend.task.isRunning
+            }
         }
     }
 }
