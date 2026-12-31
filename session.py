@@ -85,6 +85,8 @@ class Session(QObject):
 
         If the node has changed, Meshroom starts the editor again after the save.
         """
+        if self._isSaving:
+            return  # Meshroom may be reading the file.
         if not self._path:
             self._setSave(error="Meshroom is not connected.")
             return

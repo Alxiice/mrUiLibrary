@@ -243,6 +243,7 @@ def testUndoDuringASaveIsUnsaved(layersDemo):
     layersDemo.session.receive("ok")
     layersDemo.click("newButton")
     layersDemo.click("saveButton")
+    assert not layersDemo.find("saveButton").property("enabled")
     layersDemo.click("undoButton")  # The layers that the node had before this save.
     layersDemo.session.receive("ok")
     assert layersDemo.find("saveStatus").property("text") == "Unsaved changes"

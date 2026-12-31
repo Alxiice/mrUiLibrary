@@ -83,6 +83,18 @@ def testWorkIsOnlyTurnedIntoTextByASave(path):
     assert texts == [2]
 
 
+def testSecondSaveIsIgnoredDuringTheFirst(path, capsys):
+    session = Session(path)
+    save(session, [1])
+    save(session, [2])
+    assert json.loads(path.read_text())["data"] == "[1]"
+    session.receive("ok")
+    assert session.isUnsaved
+    session.save()
+    assert json.loads(path.read_text())["data"] == "[2]"
+    assert capsys.readouterr().out == "saved\nsaved\n"
+
+
 def testSaveWorksAfterAFailedOne(path):
     session = Session(path)
     path.write_text("")  # What a full disk can leave.
@@ -95,6 +107,7 @@ def testChangedNodeAsksForAReload(path, capsys):
     session.receive("changed")
     session.save()
     session.reload()
+    session.receive("refused: The node is computing.")
     session.receive("same")
     session.save()
     assert capsys.readouterr().out == "savedForReload\nreload\nsaved\n"

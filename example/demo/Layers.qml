@@ -79,6 +79,7 @@ EditorWindow {
                 icon.source: Theme.getIcon("save")
                 description: "Put the layers in the node of Meshroom"
                 shortcut: "Ctrl+S"
+                enabled: !root.session.isSaving
                 onClicked: {
                     forceActiveFocus()  // A text box would keep a name that is not saved.
                     root.session.save()
