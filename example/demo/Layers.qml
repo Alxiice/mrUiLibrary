@@ -125,7 +125,14 @@ EditorWindow {
                     border.width: selected ? 2 : 0
 
                     TapHandler {
-                        onTapped: root.backend.select(parent.index)
+                        // Keeps the click, so that the squares below do not receive it.
+                        gesturePolicy: TapHandler.ReleaseWithinBounds
+                        onPressedChanged: {
+                            if (pressed) {
+                                parent.forceActiveFocus()
+                                root.backend.select(parent.index)
+                            }
+                        }
                     }
                 }
             }
