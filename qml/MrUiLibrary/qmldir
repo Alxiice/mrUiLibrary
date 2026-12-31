@@ -5,6 +5,7 @@ BarButton 1.0 BarButton.qml
 BarGroup 1.0 BarGroup.qml
 BarSlider 1.0 BarSlider.qml
 BlockedDialog 1.0 BlockedDialog.qml
+ColorField 1.0 ColorField.qml
 EditorWindow 1.0 EditorWindow.qml
 ErrorDialog 1.0 ErrorDialog.qml
 ImageView 1.0 ImageView.qml

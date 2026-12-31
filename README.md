@@ -94,6 +94,7 @@ shows a complete case.
 | `BarSlider` | Slider, with a line from its center to the value. `origin` starts the line somewhere else |
 | `LevelControl` | Name, box and slider of a setting that is 1 by default. The name resets it |
 | `SettingRow` | Name, slider and box of a setting, with any range. A drag shows its changes, then makes one undo step. The name resets it |
+| `ColorField` | Color of a setting. It opens the color dialog of Qt, and shows the colors that are tried |
 | `TextBox`, `NumberBox` | Boxes that Enter applies and Escape cancels |
 | `PanelCheckBox` | Checkbox that is easy to see on the dark panels |
 | `PanelTitle` | Title of a section in a panel, with buttons on its right |

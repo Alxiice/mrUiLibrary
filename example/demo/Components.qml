@@ -290,6 +290,35 @@ EditorWindow {
             }
 
             Example {
+                name: "ColorField"
+                description: "Color of a setting. A click opens the color dialog of Qt."
+
+                ColorField {
+                    property color chosenColor: "#4d6a22"
+
+                    objectName: "colorField"
+                    value: chosenColor
+                    onPreviewed: tried => {
+                        value = tried
+                        root.lastAction = `ColorField: ${tried}...`
+                    }
+                    onEdited: chosen => {
+                        chosenColor = value = chosen
+                        root.lastAction = `ColorField: ${chosen}`
+                    }
+                    onPreviewCanceled: {
+                        value = chosenColor
+                        root.lastAction = "ColorField: canceled"
+                    }
+                }
+
+                ColorField {
+                    value: "#4d6a22"
+                    enabled: false
+                }
+            }
+
+            Example {
                 name: "TextBox"
                 description: "Enter applies the text. Escape or a click elsewhere cancels it."
 
