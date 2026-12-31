@@ -6,7 +6,7 @@ plugins, in QML and Python.
 A plugin with its own editor needs a window, an undo stack, and controls that look like Meshroom.
 mrUiLibrary provides them, so that each plugin only writes what is specific to it.
 
-**Status:** in development. The library is empty for now.
+**Status:** in development. The library opens a window. The components come next.
 
 ## Add it to a plugin
 
@@ -20,9 +20,70 @@ git submodule add https://github.com/Alxiice/mrUiLibrary.git mrUiLibrary
 The folder must keep the name `mrUiLibrary`, which Python uses to import it. Add
 `PySide6-Essentials` to the dependencies of the plugin.
 
+## Use
+
+Describe the window in a QML file, from an `EditorWindow`:
+
+```qml
+import QtQuick.Controls
+import MrUiLibrary
+
+EditorWindow {
+    required property string nodeLabel
+
+    title: nodeLabel
+
+    Label {
+        text: "Everything here belongs to the plugin."
+    }
+}
+```
+
+Then open it from Python, in a process that has its own `QGuiApplication`. The arguments after the
+file are the properties of the window:
+
+```python
+from mrUiLibrary import openWindow
+
+engine = openWindow(mainFile, nodeLabel="Paint_1")  # The window is open while `engine` exists.
+```
+
+| Python | Use |
+|---|---|
+| `openWindow` | Opens the window of a QML file |
+| `bringForward` | Shows a window above the others |
+
+| QML | Use |
+|---|---|
+| `EditorWindow` | Window with the colors of Meshroom. F11 fills the screen |
+
 ## Example
 
-The `example` folder is a small Meshroom plugin that uses the library.
+The `example` folder is a small Meshroom plugin that uses the library. It needs
+[uv](https://docs.astral.sh/uv/). From the folder of the library, create its environment:
+
+```
+uv venv --python 3.11 example/venv
+uv pip install --python example/venv -r pyproject.toml --group dev
+```
+
+- **In Meshroom:** add the `example` folder to the `MESHROOM_PLUGINS_PATH` environment variable, and
+  start Meshroom. Add a `UiDemo` node and click **Open Demo**.
+- **Without Meshroom,** from the `example` folder. On Linux, use `venv/bin/python`.
+
+  ```
+  venv/Scripts/python -m demo
+  ```
+
+## Tests
+
+From the folder of the library, which must be named `mrUiLibrary`:
+
+```
+example/venv/Scripts/python -m pytest
+```
+
+They also check the QML files with `qmllint`.
 
 ## Licence
 
