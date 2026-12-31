@@ -42,6 +42,7 @@ AbstractButton {
     ColorDialog {
         id: dialog
         objectName: "colorDialog"
+        popupType: Popup.Item  // Inside the window, to open faster. It cannot be moved.
 
         onSelectedColorChanged: {
             if (visible)

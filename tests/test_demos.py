@@ -207,10 +207,9 @@ def testShortcutsWaitWhileTheColorDialogIsOpen(layersDemo):
     layersDemo.click("colorField")
     dialog = layersDemo.window.findChild(QObject, "colorDialog")
     dialog.setProperty("selectedColor", QColor("#123456"))
-    dialogWindow = QGuiApplication.focusWindow()
-    assert dialogWindow is not layersDemo.window
-    QTest.keyClick(dialogWindow, Qt.Key_Z, Qt.ControlModifier)
-    QTest.keyClick(dialogWindow, Qt.Key_Delete)
+    assert QGuiApplication.focusWindow() is layersDemo.window  # The dialog is inside.
+    layersDemo.press(Qt.Key_Z, Qt.ControlModifier)
+    layersDemo.press(Qt.Key_Delete)
     dialog.reject()
     assert names(layersDemo) == ["Layer 1", "Front", "Middle", "Back"]
     assert layersDemo.backend.layers[1]["color"] == layers.COLORS[1]
