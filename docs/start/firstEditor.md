@@ -122,11 +122,10 @@ class Backend(QObject):
 
 def main():
     app = QGuiApplication(sys.argv)
-    session = Session(*sys.argv[1:])  # Meshroom gives a session file.
+    session = Session(*sys.argv[1:])  # Meshroom gives the name of its server.
     engine = openWindow(MAIN_FILE, nodeLabel=session.nodeLabel, session=session,
                         backend=Backend(session))
     session.shown.connect(lambda: bringForward(engine.rootObjects()[0]))
-    session.listen()
     return app.exec()
 
 

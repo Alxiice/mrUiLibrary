@@ -1,31 +1,45 @@
 # Messages with Meshroom
 
 `nodeLink/launcher.py`, in Meshroom, and `session.py`, in the editor, are the two ends of the link.
+They exchange messages on a **local socket**: a link between two programs of the same computer. Only
+the user who opened Meshroom can use it. `nodeLink/channel.py` sends and receives the messages, on
+both sides.
 
-- A **session file** holds the data: the name and the inputs of the node, and the saved text. It is
-  in a temporary folder, deleted when the editor closes.
-- **Messages** say what to do with it. Each one is a line of text, on the standard input and output
-  of the editor.
+1. The launcher opens a server with a unique name, and starts the editor with this name as its
+   argument.
+2. The editor connects to it.
+3. The launcher sends the node, and the editor opens its window.
 
-| From the editor | Meaning |
-|---|---|
-| `saved` | The work is in the file. Put it in the node |
-| `reload` | Start the editor again, with the node as it is now |
-| `savedForReload` | Both: put the work in the node, then start again |
+## A message
 
-| From Meshroom | Meaning |
-|---|---|
-| `ok` | The node has the work |
-| `refused: <reason>` | The save failed |
-| `show` | The user has clicked the button again: bring the window forward |
-| `changed` | The name, an input or the saved text of the node is different |
-| `deleted` | The node is no longer in the scene |
-| `same` | The node is back as it was |
+A message is a line of JSON, then its data, if it has some:
 
-!!! warning "Do not use `print` in an editor"
+```
+{"kind": "save", "size": 19, "reload": false}
+{"brightness": 0.5}
+```
 
-    Its text would mix with the messages. Use `logging`, which writes in the error output: the
-    launcher copies it in the log of Meshroom.
+- `kind` says what the message is.
+- `size` says where the data ends. So the data can have any bytes.
+- The other values depend on the kind.
+
+| From Meshroom | Values | Data | Meaning |
+|---|---|---|---|
+| `node` | `label`, `inputs` | The saved text | The node. The editor waits for it to open |
+| `saved` | | | The node has the work |
+| `refused` | `reason` | | The save failed |
+| `state` | `state` | | `changed`: the name, an input or the saved text is different. `deleted`: the node is no longer in the scene. `same`: it is back as it was |
+| `show` | | | The user has clicked the button again: bring the window forward |
+
+| From the editor | Values | Data | Meaning |
+|---|---|---|---|
+| `save` | `reload` | The text | Put the work in the node. With `reload`, then start the editor again |
+| `reload` | | | Start the editor again, with the node as it is now |
+
+!!! tip "An editor can use `print`"
+
+    Its text does not go in the socket. The launcher copies it in the log of Meshroom, like the
+    errors.
 
 ## A save
 
@@ -36,21 +50,19 @@ sequenceDiagram
     participant L as Launcher
     participant N as Node
     W->>S: save()
-    Note over S: In a thread: turns the work<br>into a text, in the file
-    S->>L: saved
-    Note over L: Checks the node,<br>and reads the file
+    Note over S: In a thread: turns the work<br>into a text
+    S->>L: save, with the text
+    Note over L: Checks the node
     L->>N: new text
-    L->>S: ok
+    L->>S: saved
     S->>W: saved, isUnsaved is false
 ```
 
-The launcher answers `refused` instead of `ok` if the node:
+The launcher answers `refused` instead of `saved` if the node:
 
 - is deleted, or has changed since the editor has opened
 - is computing
 - refuses the text, because it is not valid JSON
-
-Meshroom gets no undo step for a save. The launcher only marks the project as modified.
 
 ## A change of the node
 
@@ -65,27 +77,28 @@ sequenceDiagram
     participant S as Session
     U->>N: changes an input
     L->>N: reads it
-    L->>S: changed
+    L->>S: state: changed
     Note over S: BlockedDialog opens
     alt Save
-        S->>L: savedForReload
+        S->>L: save, with reload
         L->>N: new text
         Note over L: Starts the editor again
     else Don't Save
         S->>L: reload
         Note over L: Starts the editor again
     else The user undoes the change
-        L->>S: same
+        L->>S: state: same
         Note over S: BlockedDialog closes
     end
 ```
 
-"Starting again" stops the process, writes a new session file, and runs the editor on it.
+"Starting again" stops the process and runs the editor again. It connects, and receives the node as
+it is now.
 
 ## The end
 
 | What happens | Result |
 |---|---|
-| The user closes the window | The launcher forgets the editor, and deletes its folder |
+| The user closes the window | The launcher forgets the editor |
 | The editor stops with an error | Meshroom shows the last lines of the error |
 | Meshroom closes | The editor can no longer save, so its unsaved work is lost |

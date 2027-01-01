@@ -51,9 +51,10 @@ Keeps the successive states of what the window edits. Extends `QUndoStack`, so i
 
 ### Session
 
-`Session(path=None)`
+`Session(serverName=None)`
 
-What the node gives to the editor, and the save. Without a file, it is empty and cannot save. See
+What the node gives to the editor, and the save. Without the name that Meshroom gives, it is empty
+and cannot save. See
 [Link with the node](../guides/node.md).
 
 | | |
@@ -61,7 +62,6 @@ What the node gives to the editor, and the save. Without a file, it is empty and
 | `nodeLabel` | Name to show in the title |
 | `inputs` | Value of each input, by name |
 | `data` | Text saved in the node. Empty for a new node |
-| `listen()` | Starts to receive the messages of Meshroom |
 | `startWork(work, toText)` | Gives the first work, and the function that turns it into a JSON text |
 | `setWork(work)` | Gives the work after each change. It is fast |
 | `save()` | Sends the work to the node. Does nothing during another save |

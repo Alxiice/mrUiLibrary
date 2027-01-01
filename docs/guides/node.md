@@ -46,9 +46,11 @@ A second click brings the window forward. It does not open another one.
 
 ## Read the node
 
-The editor receives a session file as its first argument. Give it to a `Session`:
+Meshroom gives the name of its server as the first argument. Give it to a `Session`, which connects
+and receives the node. The Qt application must already exist:
 
 ```python
+app = QGuiApplication(sys.argv)
 session = Session(*sys.argv[1:])
 
 session.nodeLabel        # "Paint"
@@ -56,13 +58,12 @@ session.inputs["image"]  # Value of this input.
 session.data             # Saved text. Empty for a new node.
 ```
 
-Without a file, the session is empty and cannot save. This lets you run the editor alone.
+Without a name, the session is empty and cannot save. This lets you run the editor alone.
 
-Then let Meshroom talk to the window:
+Then let Meshroom bring the window forward:
 
 ```python
 session.shown.connect(lambda: bringForward(engine.rootObjects()[0]))
-session.listen()
 ```
 
 ## Save the work
