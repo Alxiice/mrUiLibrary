@@ -33,6 +33,6 @@ select = ["E", "F", "W"]  # The style of PEP 8, without its names, and the proba
 [tool.pyright]
 venvPath = "example"
 venv = "venv"
-exclude = ["example", "tests"]
+exclude = ["example", "tests", "tools"]
 reportUnusedImport = true
 reportUnusedVariable = true
