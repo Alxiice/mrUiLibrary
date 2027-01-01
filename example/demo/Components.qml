@@ -13,6 +13,7 @@ EditorWindow {
     id: root
 
     required property string nodeLabel
+    required property var bookmarks
 
     /// What the last component did.
     property string lastAction: "Use a component to see what it does here"
@@ -628,6 +629,27 @@ EditorWindow {
             }
 
             Example {
+                name: "PathButton"
+                description: "Button that opens the dialog of the system, to choose a file or a "
+                    + "folder. Its menu has the bookmarks of the user for this tool."
+
+                PathButton {
+                    text: "Choose an image"
+                    description: "Choose a file with one of these extensions: png, jpg, exr"
+                    bookmarks: root.bookmarks
+                    extensions: ["png", "jpg", "exr"]
+                    onChosen: path => root.lastAction = `PathButton: ${path}`
+                }
+
+                PathButton {
+                    text: "Choose a folder"
+                    bookmarks: root.bookmarks
+                    choosesFolder: true
+                    onChosen: path => root.lastAction = `PathButton: ${path}`
+                }
+            }
+
+            Example {
                 name: "UnsavedDialog"
                 description: "Asks before closing a window with unsaved changes. Check the box, "
                     + "then close this window."
@@ -773,9 +795,9 @@ EditorWindow {
 
                 BarGroup {
                     Repeater {
-                        model: ["delete", "down", "error", "fullScreen", "hidden", "image", "info",
-                                "minus", "plus", "redo", "save", "select", "undo", "up", "visible",
-                                "warning"]
+                        model: ["bookmark", "delete", "down", "error", "fullScreen", "hidden",
+                                "image", "info", "minus", "plus", "redo", "save", "select", "undo",
+                                "up", "visible", "warning"]
 
                         BarButton {
                             required property string modelData

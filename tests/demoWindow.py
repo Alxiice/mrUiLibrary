@@ -4,7 +4,7 @@ from PySide6.QtTest import QTest
 
 from demo import square
 from demo.run import DEMO_FOLDER
-from mrUiLibrary import openWindow
+from mrUiLibrary import Bookmarks, openWindow
 
 
 class DemoWindow:
@@ -13,6 +13,8 @@ class DemoWindow:
     def __init__(self, nodeLabel="UiDemo_1", mainFile="Square.qml", **properties):
         if mainFile == "Square.qml":
             properties["backend"] = square.Backend()
+        if mainFile == "Components.qml":
+            properties["bookmarks"] = Bookmarks("test")
         self.backend = properties.get("backend")
         self.engine = openWindow(DEMO_FOLDER / mainFile, nodeLabel=nodeLabel, **properties)
         self.window = self.engine.rootObjects()[0]

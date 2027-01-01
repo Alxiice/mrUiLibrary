@@ -16,6 +16,7 @@ LoadingIndicator 1.0 LoadingIndicator.qml
 NumberBox 1.0 NumberBox.qml
 PanelCheckBox 1.0 PanelCheckBox.qml
 PanelTitle 1.0 PanelTitle.qml
+PathButton 1.0 PathButton.qml
 ReorderList 1.0 ReorderList.qml
 ReorderRow 1.0 ReorderRow.qml
 SaveStatus 1.0 SaveStatus.qml
