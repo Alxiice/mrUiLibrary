@@ -220,17 +220,27 @@ EditorWindow {
                 description: "Slider, with a line from its center to the value, or from another "
                     + "origin."
 
-                BarSlider {
-                    objectName: "slider"
-                    value: 0.7
-                    onMoved: root.lastAction = `BarSlider: ${value.toFixed(2)}`
-                    onResetRequested: root.lastAction = "BarSlider: reset requested"
-                }
+                Repeater {
+                    model: [0.5, 0]
 
-                BarSlider {
-                    value: 0.7
-                    origin: 0
-                    onMoved: root.lastAction = `BarSlider: ${value.toFixed(2)}`
+                    BarSlider {
+                        id: slider
+
+                        required property real modelData
+                        property real level: 0.7  // A plugin keeps it in its backend.
+
+                        objectName: `slider${modelData}`
+                        origin: modelData
+                        value: level
+                        onMoved: {
+                            if (!isHeld) {
+                                level = value
+                                root.lastAction = `BarSlider: ${level.toFixed(2)}`
+                            }
+                            value = Qt.binding(() => slider.level)
+                        }
+                        onResetRequested: root.lastAction = "BarSlider: reset requested"
+                    }
                 }
 
                 BarSlider {

@@ -64,6 +64,19 @@ def testComponentsDemoSaysWhatAComponentDid(qmlWarnings):
     assert demo.find("lastAction").property("text") == "BarButton: clicked"
 
 
+@pytest.mark.parametrize("name", ["slider0.5", "slider0"])
+def testSliderAloneKeepsItsValueAfterAClickOnItsHandle(qmlWarnings, name):
+    demo = openDemo("Components.qml")
+    slider = demo.find(name)
+    handle = slider.property("handle")
+    demo.click(name, handle.x() + 10, handle.y() + 6)
+    assert slider.property("value") == 0.7
+    assert "BarSlider" not in demo.find("lastAction").property("text")
+    demo.click(name, slider.width() / 4)  # Elsewhere, the value changes.
+    assert slider.property("value") < 0.4
+    assert "BarSlider" in demo.find("lastAction").property("text")
+
+
 def testPlainWindowUsesTheComponents(qmlWarnings):
     demo = openDemo("PlainWindow.qml")
     demo.press("b")
