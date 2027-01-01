@@ -38,7 +38,7 @@ def path(app, tmp_path):
 
 
 def save(session, work=None):
-    """Save a work, and wait until the thread has written the file."""
+    """Save the work, and wait until the thread has written the file."""
     session.setWork(work)
     session.save()
     waitForEnd(session._task)

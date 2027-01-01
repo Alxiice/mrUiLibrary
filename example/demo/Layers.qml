@@ -66,7 +66,7 @@ EditorWindow {
             BarButton {
                 objectName: "failInBackgroundButton"
                 text: "Fail in Background"
-                description: "Make an error in the thread of a work"
+                description: "Make an error in the thread of a job"
                 enabled: !root.backend.task.isRunning
                 onClicked: root.backend.failInBackground()
             }

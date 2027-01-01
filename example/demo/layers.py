@@ -76,7 +76,7 @@ class Backend(QObject):
 
     @Slot()
     def failInBackground(self) -> None:
-        """Fail in the thread of a work."""
+        """Fail in the thread of a job."""
         self._task.run(lambda report: self.fail(), self._addOnTop)
 
     @Slot(int)

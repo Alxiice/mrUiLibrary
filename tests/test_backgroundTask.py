@@ -1,4 +1,4 @@
-"""Tests of the work done in the background."""
+"""Tests of the jobs done in the background."""
 import threading
 
 import pytest
@@ -27,7 +27,7 @@ def waitForEnd(task):
 def testResultComesBackToTheThreadOfTheWindow(task):
     threads, results = [], []
 
-    def work(report):
+    def job(report):
         threads.append(threading.current_thread())
         return "mesh"
 
@@ -35,7 +35,7 @@ def testResultComesBackToTheThreadOfTheWindow(task):
         threads.append(threading.current_thread())
         results.append((result, task.isRunning))
 
-    task.run(work, onDone)
+    task.run(job, onDone)
     assert task.isRunning
     waitForEnd(task)
     assert results == [("mesh", False)]
@@ -49,36 +49,36 @@ def testProgressIsShownThenHidden(task, openQml):
                      "TaskProgress { id: progress; task: root.task } }", task=task)
     mayEnd = threading.Event()
 
-    def work(report):
+    def job(report):
         report(0.5, "Loading textures")
         mayEnd.wait(5)
 
-    task.run(work, lambda result: None)
+    task.run(job, lambda result: None)
     waitUntil(lambda: window.title() == "true Loading textures 0.5")
     mayEnd.set()
     waitForEnd(task)
     assert window.title().startswith("false")
 
 
-def testSecondWorkIsRefusedWhileOneRuns(task):
+def testSecondJobIsRefusedWhileOneRuns(task):
     mayEnd = threading.Event()
     results = []
     task.run(lambda report: mayEnd.wait(5), results.append)
     with pytest.raises(RuntimeError):
-        task.run(lambda report: "second work", results.append)
+        task.run(lambda report: "second job", results.append)
     assert task.isRunning
     mayEnd.set()
     waitForEnd(task)
     assert results == [True]
 
 
-def testErrorEndsTheWork(task, monkeypatch):
+def testErrorEndsTheJob(task, monkeypatch):
     errors, results = [], []
     monkeypatch.setattr(threading, "excepthook", lambda error: errors.append(error.exc_type))
     task.run(lambda report: 1 / 0, results.append)
     waitForEnd(task)
     waitUntil(lambda: errors)
     assert (errors, results) == ([ZeroDivisionError], [])
-    task.run(lambda report: "second work", results.append)
+    task.run(lambda report: "second job", results.append)
     waitForEnd(task)
-    assert results == ["second work"]
+    assert results == ["second job"]
