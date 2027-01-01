@@ -8,11 +8,11 @@ import QtQuick.Controls
 ToolButton {
     id: root
 
-    required property string description
+    property string description
     property string shortcut
     readonly property color textColor: highlighted ? Theme.brightText : Theme.text
 
-    focusPolicy: Qt.ClickFocus  // Takes the keyboard back from the text boxes.
+    focusPolicy: Qt.StrongFocus  // Takes the keyboard back from the text boxes.
     implicitHeight: 28
     icon.width: 18
     icon.height: 18
@@ -25,6 +25,7 @@ ToolButton {
     background: Rectangle {
         implicitWidth: 30
         radius: 4
+        border.color: root.visualFocus ? Theme.brightText : "transparent"  // Reached with Tab.
         color: {
             if (root.highlighted)
                 return Theme.active
@@ -37,7 +38,7 @@ ToolButton {
     }
 
     ToolTip.text: shortcut ? `${description} (${shortcut})` : description
-    ToolTip.visible: hovered
+    ToolTip.visible: hovered && ToolTip.text !== ""
     ToolTip.delay: 500
 
     Shortcut {

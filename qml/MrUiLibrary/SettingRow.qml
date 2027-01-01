@@ -54,6 +54,7 @@ RowLayout {
             text: root.name
             description: `Reset the ${root.name.toLowerCase()}`
             flat: true
+            focusPolicy: Qt.ClickFocus  // Tab goes from a box to the next one.
             x: -leftPadding  // Aligns the text with the other rows of the panel.
             width: implicitContentWidth + 2 * leftPadding
             leftPadding: 6

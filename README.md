@@ -106,6 +106,7 @@ shows a complete case.
 | `LoadingCover` | Blocks a panel while something loads in it, and keeps the rest of the window usable |
 | `LoadingIndicator` | Animation of the Meshroom logo, or of another shader |
 | `SaveStatus` | Says whether the node has the current data |
+| `AlertDialog` | Information, warning or error, with a title, a description, and a long description that scrolls. The three dialogs below are made with it |
 | `UnsavedDialog` | Asks before closing a window with unsaved changes |
 | `BlockedDialog` | Blocks the window when the name, the inputs or the saved data of its node change. It asks whether to save the work, then the window reloads |
 | `ErrorDialog` | Shows the errors of Python, which only the console would show |

@@ -21,6 +21,7 @@ RowLayout {
         text: root.name
         description: `Reset the ${root.name.toLowerCase()}`
         flat: true
+        focusPolicy: Qt.ClickFocus  // Tab goes from a box to the next one.
         onClicked: root.value = 1
     }
 

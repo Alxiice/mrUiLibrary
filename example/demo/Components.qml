@@ -590,6 +590,44 @@ EditorWindow {
             }
 
             Example {
+                name: "AlertDialog"
+                description: "Information, warning or error. Its long description scrolls. The "
+                    + "three dialogs below are made with it."
+
+                Repeater {
+                    model: ["info", "warning", "error"]
+
+                    BarButton {
+                        required property string modelData
+
+                        objectName: `${modelData}AlertButton`
+                        text: modelData
+                        description: `Show a dialog of the level "${modelData}"`
+                        onClicked: {
+                            alertDialog.level = modelData
+                            alertDialog.open()
+                        }
+                    }
+                }
+
+                AlertDialog {
+                    id: alertDialog
+                    objectName: "alertDialog"
+                    parent: Overlay.overlay
+                    title: "Title of the dialog"
+                    description: "This text says what happens, and what the user can do."
+                    longDescription: "The exact problem goes here. This text can be copied.\n"
+                        + "It scrolls when it is long.\n".repeat(20)
+
+                    buttons: BarButton {
+                        text: "Close"
+                        highlighted: true
+                        onClicked: alertDialog.close()
+                    }
+                }
+            }
+
+            Example {
                 name: "UnsavedDialog"
                 description: "Asks before closing a window with unsaved changes. Check the box, "
                     + "then close this window."
@@ -708,7 +746,8 @@ EditorWindow {
 
                 Repeater {
                     model: ["text", "brightText", "active", "control", "controlHovered",
-                            "controlPressed", "selected", "title", "outline", "separator"]
+                            "controlPressed", "selected", "title", "outline", "separator", "info",
+                            "warning", "error"]
 
                     Column {
                         id: swatch
@@ -734,8 +773,9 @@ EditorWindow {
 
                 BarGroup {
                     Repeater {
-                        model: ["delete", "down", "fullScreen", "hidden", "image", "minus",
-                                "plus", "redo", "save", "select", "undo", "up", "visible"]
+                        model: ["delete", "down", "error", "fullScreen", "hidden", "image", "info",
+                                "minus", "plus", "redo", "save", "select", "undo", "up", "visible",
+                                "warning"]
 
                         BarButton {
                             required property string modelData

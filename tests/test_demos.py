@@ -347,8 +347,55 @@ def testClosingAsksOnlyWithUnsavedChanges(layersDemo):
     dialog.reject()
     assert layersDemo.window.isVisible() and not isOpen(layersDemo, "unsavedDialog")
     layersDemo.window.close()
-    dialog.discarded.emit()
+    assert isOpen(layersDemo, "unsavedDialog")
+    layersDemo.click("discardButton")
     assert not layersDemo.window.isVisible()
+
+
+def testAlertStaysOpenAfterAClickOutside(layersDemo):
+    layersDemo.click("newButton")
+    layersDemo.window.close()
+    assert isOpen(layersDemo, "unsavedDialog")
+    QTest.mouseClick(layersDemo.window, Qt.LeftButton, pos=QPoint(20, 400))
+    assert isOpen(layersDemo, "unsavedDialog")
+    layersDemo.press(Qt.Key_Escape)
+    assert not isOpen(layersDemo, "unsavedDialog")
+
+
+def testAlertIsUsedWithTheKeyboard(layersDemo):
+    layersDemo.window.close()
+    assert isOpen(layersDemo, "unsavedDialog")
+    layersDemo.press(Qt.Key_Tab)
+    layersDemo.press(Qt.Key_Tab)
+    assert layersDemo.find("cancelButton").hasActiveFocus()
+    layersDemo.press(Qt.Key_Space)
+    assert not isOpen(layersDemo, "unsavedDialog") and layersDemo.window.isVisible()
+
+
+def testAlertHasTheColorOfItsLevel(qmlWarnings):
+    demo = openDemo("Components.qml")
+    demo.window.setHeight(3000)
+    QTest.qWait(100)
+    colors = set()
+    for level in ("info", "warning", "error"):
+        demo.click(f"{level}AlertButton")
+        assert isOpen(demo, "alertDialog")
+        colors.add(demo.find("levelIcon").property("color").name())
+        demo.window.findChild(QObject, "alertDialog").close()
+        assert not isOpen(demo, "alertDialog")
+    assert len(colors) == 3
+
+
+def testLongErrorScrolls(layersDemo):
+    layersDemo.window.property("errors")._setMessage("line\n" * 100)
+    assert isOpen(layersDemo, "errorDialog")
+    dialog = layersDemo.window.findChild(QObject, "errorDialog")
+    text = layersDemo.find("longDescription")
+    assert dialog.property("height") < 400 and text.property("contentHeight") > 1000
+    dialog.close()
+    layersDemo.window.property("errors")._setMessage("line")
+    assert isOpen(layersDemo, "errorDialog")
+    assert text.height() == text.property("contentHeight") < 50  # No larger than its text.
 
 
 def testSavedWindowClosesWithoutAsking(layersDemo):

@@ -1,28 +1,24 @@
 import QtQuick
-import QtQuick.Controls
 
 /**
  * Dialog that shows the errors of Python, given by an `ErrorCatcher`.
  */
 
-Dialog {
+AlertDialog {
     id: root
 
     required property var errors
 
-    anchors.centerIn: parent
-    width: 440
+    level: "error"
     title: "Something went wrong"
-    modal: true
+    description: "The last action may be incomplete. The log of Meshroom has more details."
+    longDescription: errors.message
     visible: errors.message !== ""
-    standardButtons: Dialog.Close
     onClosed: errors.clear()
 
-    Label {
-        width: parent.width
-        wrapMode: Text.Wrap
-        textFormat: Text.PlainText
-        text: `${root.errors.message}\n\nThe last action may be incomplete. The log of Meshroom `
-            + "has the details."
+    buttons: BarButton {
+        text: "Close"
+        highlighted: true
+        onClicked: root.close()
     }
 }

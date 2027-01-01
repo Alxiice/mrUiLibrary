@@ -71,6 +71,28 @@ def testShortcutsWaitWhileAnotherWindowHasTheKeyboard(openQml):
         assert (stack.state, window.property("clicks")) == expected
 
 
+def testButtonIsUsedWithTheKeyboard(openQml):
+    window = openQml("import MrUiLibrary\nEditorWindow {\nproperty int clicks: 0\ntitle: clicks\n"
+                     "BarButton { onClicked: clicks++ } }")
+    window.requestActivate()
+    assert QTest.qWaitForWindowActive(window)
+    QTest.keyClick(window, Qt.Key_Tab)
+    QTest.keyClick(window, Qt.Key_Space)
+    assert window.title() == "1"
+
+
+def testTabGoesFromABoxToTheNextOne(openQml):
+    window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\nColumn {\n"
+                     "SettingRow { name: 'Height'; value: 0.5 }\n"
+                     "LevelControl { name: 'Gain' } } }")
+    window.requestActivate()
+    assert QTest.qWaitForWindowActive(window)
+    window.findChild(QObject, "HeightBox").forceActiveFocus()
+    for name in ("GainBox", "HeightBox"):  # Not the names, which reset the settings.
+        QTest.keyClick(window, Qt.Key_Tab)
+        assert window.activeFocusItem().objectName() == name
+
+
 @pytest.mark.parametrize("checkable, clicks", [("true", "1"), ("false", "3")])
 def testHeldKeyRepeatsUnlessTheButtonIsCheckable(app, openQml, checkable, clicks):
     window = openQml("import MrUiLibrary\nEditorWindow {\n"

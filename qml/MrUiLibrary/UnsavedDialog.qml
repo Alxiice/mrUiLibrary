@@ -1,11 +1,10 @@
 import QtQuick
-import QtQuick.Controls
 
 /**
  * Dialog that asks before closing a window with unsaved changes.
  */
 
-Dialog {
+AlertDialog {
     id: root
 
     required property Window window
@@ -13,21 +12,26 @@ Dialog {
 
     property bool canLoseChanges: false  // True when the user accepts it.
 
-    anchors.centerIn: parent
-    width: 440
+    level: "warning"
     title: "Close without saving?"
-    modal: true
-    standardButtons: Dialog.Discard | Dialog.Cancel
-    onDiscarded: {
-        canLoseChanges = true
-        window.close()
-    }
+    description: "The last changes are not in the node of Meshroom. Closing loses them."
 
-    Label {
-        width: parent.width
-        wrapMode: Text.Wrap
-        text: "The last changes are not in the node of Meshroom. Closing loses them."
-    }
+    buttons: [
+        BarButton {
+            objectName: "discardButton"
+            text: "Discard Changes"
+            onClicked: {
+                root.canLoseChanges = true
+                root.window.close()
+            }
+        },
+        BarButton {
+            objectName: "cancelButton"
+            text: "Cancel"
+            highlighted: true
+            onClicked: root.close()
+        }
+    ]
 
     Connections {
         target: root.window
