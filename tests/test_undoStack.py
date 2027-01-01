@@ -41,13 +41,14 @@ def testAChangeAfterAnUndoReplacesWhatWasUndone(app):
 
 def testPreviewIsShownWithoutAnUndoStep(app):
     stack = UndoStack("a")
-    shown = []
+    shown, steps = [], []
     stack.stateChanged.connect(lambda: shown.append(stack.state))
+    stack.stepChanged.connect(lambda: steps.append(stack.state))
     stack.preview("b")
     stack.preview("c")
-    assert not stack.canUndo()
+    assert not stack.canUndo() and steps == []
     stack.add("c")
-    assert stack.count() == 1
+    assert stack.count() == 1 and steps == ["c"]
     stack.undo()
     assert shown == ["b", "c", "c", "a"]
 

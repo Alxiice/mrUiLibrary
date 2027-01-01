@@ -16,12 +16,14 @@ class UndoStack(QUndoStack):
     """
 
     stateChanged = Signal()  # The window must show another state.
+    stepChanged = Signal()  # The same, but not for a preview.
 
     def __init__(self, state: Any) -> None:
         super().__init__()
         self.state: Any = state
         self._stepState: Any = state  # The current state, without the preview.
         self.indexChanged.connect(self.stateChanged)
+        self.indexChanged.connect(self.stepChanged)
 
     def preview(self, state: Any) -> None:
         """Show a state without an undo step, for example during a drag. Call `add` at the end."""

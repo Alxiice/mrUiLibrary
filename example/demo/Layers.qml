@@ -17,8 +17,6 @@ EditorWindow {
     required property var session
     required property var errors
 
-    readonly property bool isUnsaved: !backend.undoStack.clean
-
     /// The selected layer, or null without any layer.
     readonly property var selectedLayer: backend.layers[backend.selected] ?? null
 
@@ -70,7 +68,6 @@ EditorWindow {
             SaveStatus {
                 objectName: "saveStatus"
                 session: root.session
-                isUnsaved: root.isUnsaved
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideRight
                 Layout.fillWidth: true
@@ -82,9 +79,10 @@ EditorWindow {
                 icon.source: Theme.getIcon("save")
                 description: "Put the layers in the node of Meshroom"
                 shortcut: "Ctrl+S"
+                enabled: !root.session.isSaving
                 onClicked: {
                     forceActiveFocus()  // A text box would keep a name that is not saved.
-                    root.backend.save()
+                    root.session.save()
                 }
             }
         }
@@ -107,13 +105,12 @@ EditorWindow {
         objectName: "blockedDialog"
         window: root
         session: root.session
-        onSaveRequested: root.backend.save()
     }
 
     UnsavedDialog {
         objectName: "unsavedDialog"
         window: root
-        isUnsaved: root.isUnsaved
+        isUnsaved: root.session.isUnsaved
     }
 
     ErrorDialog {

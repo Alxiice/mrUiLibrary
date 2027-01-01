@@ -65,18 +65,9 @@ class Backend(QObject):
         self._selected: int = 0  # -1 when there is no layer.
         self._undoStack: UndoStack = UndoStack(
             fromJson(session.data) if session.data else START)
-        if not session.data:
-            self._undoStack.resetClean()  # The node does not have the first layers yet.
         self._undoStack.stateChanged.connect(self._onLayersChanged)
-        # The layers of the last save.
-        self._sentLayers: tuple[Layer, ...] | None = None
-        session.saved.connect(self._onSaved)
-
-    @Slot()
-    def save(self) -> None:
-        """Send the layers to the node."""
-        self._sentLayers = self._layers
-        self._session.save(toJson(self._layers))
+        session.startWork(self._layers, toJson)
+        self._undoStack.stepChanged.connect(lambda: session.setWork(self._layers))
 
     @Slot()
     def fail(self) -> None:
@@ -158,11 +149,6 @@ class Backend(QObject):
         layers = list(self._layers)
         layers[index] = replace(layers[index], **values)
         return tuple(layers)
-
-    def _onSaved(self) -> None:
-        # The layers may have changed since they were sent.
-        if self._layers is self._sentLayers:
-            self._undoStack.setClean()
 
     def _onLayersChanged(self) -> None:
         # Undoing can remove the selected layer, or bring back the first one.

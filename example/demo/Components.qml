@@ -504,18 +504,15 @@ EditorWindow {
                 description: "Says whether the node of Meshroom has the current data."
 
                 SaveStatus {
-                    session: ({ isSaving: false, saveError: "" })
-                    isUnsaved: false
+                    session: ({ isSaving: false, saveError: "", isUnsaved: false })
                 }
 
                 SaveStatus {
-                    session: ({ isSaving: false, saveError: "" })
-                    isUnsaved: true
+                    session: ({ isSaving: false, saveError: "", isUnsaved: true })
                 }
 
                 SaveStatus {
                     session: ({ isSaving: false, saveError: "The node is computing." })
-                    isUnsaved: true
                 }
             }
 
@@ -620,9 +617,9 @@ EditorWindow {
                         nodeState: blockTimer.running ? "changed" : "same",
                         isSaving: false,
                         saveError: "",
+                        save: () => blockTimer.stop(),
                         reload: () => blockTimer.stop()
                     })
-                    onSaveRequested: blockTimer.stop()
                 }
             }
 

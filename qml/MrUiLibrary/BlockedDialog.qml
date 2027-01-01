@@ -15,9 +15,6 @@ Dialog {
 
     readonly property bool isChanged: session.nodeState === "changed"
 
-    /// The user wants to keep the work. The plugin calls `session.save`, and the window reloads.
-    signal saveRequested
-
     anchors.centerIn: parent
     width: 440
     title: isChanged ? "The node has changed" : "The node is deleted"
@@ -36,7 +33,7 @@ Dialog {
                 objectName: "saveAndReloadButton"
                 text: "Save"
                 visible: root.isChanged
-                onClicked: root.saveRequested()
+                onClicked: root.session.save()  // Then the window reloads.
             }
 
             Button {

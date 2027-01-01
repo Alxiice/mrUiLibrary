@@ -82,7 +82,7 @@ shows a complete case.
 | `BackgroundTask` | Does a long work in a thread, such as loading textures, while the window stays usable |
 | `ErrorCatcher` | Keeps the last error of Python, for an `ErrorDialog`. It also sees those of threads |
 | `bringForward` | Shows a window above the others |
-| `UndoStack` | Undo and redo. Its `stateChanged` signal says when to show another state |
+| `UndoStack` | Undo and redo. Its `stateChanged` signal says when to show another state, and `stepChanged` ignores the previews of a drag |
 
 | QML | Use |
 |---|---|
@@ -210,8 +210,17 @@ session.listen()
 app.exec()
 ```
 
-`session.save(text)` puts a JSON text in the node, then `session.saved` tells that the node has it.
-The project is then modified, but Meshroom gets no undo step, because the window has its own.
+Give the work to the session at the start, then at each undo step:
+
+```python
+session.startWork(stack.state, toJson)  # toJson turns a state into a JSON text.
+stack.stepChanged.connect(lambda: session.setWork(stack.state))  # Not at each move of a drag.
+```
+
+`session.isUnsaved` compares the work with the one in the node, and `session.save()` puts it there.
+Then `session.saved` tells that the node has it. A save does nothing while another one runs. It calls
+`toJson` in a thread, to keep the window smooth. The project is then modified, but Meshroom gets no
+undo step, because the window has its own.
 
 The window is attached to the name of the node, to the inputs given to `openEditor` and to the saved
 data. When one of them changes in Meshroom, `session.nodeState` becomes `changed`, and a
