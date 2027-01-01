@@ -81,6 +81,7 @@ shows a complete case.
 | `Session` | What the node gives to the editor, and the save |
 | `BackgroundTask` | Does a long work in a thread, such as loading textures, while the window stays usable |
 | `ErrorCatcher` | Keeps the last error of Python, for an `ErrorDialog`. It also sees those of threads |
+| `Bookmarks` | Saves the bookmarks and the last folder of the user, for a `PathButton` |
 | `bringForward` | Shows a window above the others |
 | `UndoStack` | Undo and redo. Its `stateChanged` signal says when to show another state, and `stepChanged` ignores the previews of a drag |
 
@@ -106,6 +107,7 @@ shows a complete case.
 | `LoadingCover` | Blocks a panel while something loads in it, and keeps the rest of the window usable |
 | `LoadingIndicator` | Animation of the Meshroom logo, or of another shader |
 | `SaveStatus` | Says whether the node has the current data |
+| `PathButton` | Button that opens the file dialog of the system, next to a menu with the bookmarks of the user for this tool |
 | `AlertDialog` | Information, warning or error, with a title, a description, and a long description that scrolls. The three dialogs below are made with it |
 | `UnsavedDialog` | Asks before closing a window with unsaved changes |
 | `BlockedDialog` | Blocks the window when the name, the inputs or the saved data of its node change. It asks whether to save the work, then the window reloads |
@@ -129,6 +131,24 @@ EditorWindow {
         Theme.controlHovered = "#65554a"
         Theme.controlPressed = "#2a221d"
     }
+}
+```
+
+## Choose a file or a folder
+
+A `PathButton` opens the dialog of the system. Its menu has the bookmarks of the user, which are
+kept by a `Bookmarks` in Python. The name of the tool says where to save them:
+
+```python
+self._bookmarks = Bookmarks("paint")  # mrPlugins/paint.ini, in the settings folder of the user.
+```
+
+```qml
+PathButton {
+    text: "Choose an image"
+    bookmarks: backend.bookmarks
+    extensions: ["png", "exr"]  // Or `choosesFolder: true`.
+    onChosen: path => backend.loadImage(path)
 }
 ```
 
