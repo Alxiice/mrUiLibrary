@@ -218,8 +218,9 @@ stack.stepChanged.connect(lambda: session.setWork(stack.state))  # Not at each m
 ```
 
 `session.isUnsaved` compares the work with the one in the node, and `session.save()` puts it there.
-Then `session.saved` tells that the node has it. A save does nothing while another one runs. The
-project is then modified, but Meshroom gets no undo step, because the window has its own.
+Then `session.saved` tells that the node has it. A save does nothing while another one runs. It calls
+`toJson` in a thread, to keep the window smooth. The project is then modified, but Meshroom gets no
+undo step, because the window has its own.
 
 The window is attached to the name of the node, to the inputs given to `openEditor` and to the saved
 data. When one of them changes in Meshroom, `session.nodeState` becomes `changed`, and a

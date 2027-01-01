@@ -14,12 +14,16 @@ The other side of the link is nodeLink/launcher.py.
 import json
 import os
 import sys
+import traceback
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from threading import Thread
 from typing import Any
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
+
+from .backgroundTask import BackgroundTask, Report
 
 REFUSED = "refused: "
 NODE_STATES: tuple[str, ...] = ("same", "changed", "deleted")
@@ -49,6 +53,7 @@ class Session(QObject):
         self._nodeWork: Any = None  # The work that the node has. None for a new node.
         self._sentWork: Any = None  # The work of the last save.
         self._toText: Callable[[Any], str] = json.dumps
+        self._task: BackgroundTask = BackgroundTask()
         self._isSaving: bool = False
         self._saveError: str = ""
         self._nodeState: str = "same"
@@ -74,7 +79,7 @@ class Session(QObject):
         """Give the work of the editor after each change.
 
         This is fast: `isUnsaved` compares it with the work in the node, and only `save` turns it
-        into a text.
+        into a text, in a thread.
         """
         self._work = work
         self.saveChanged.emit()
@@ -90,16 +95,12 @@ class Session(QObject):
         if not self._path:
             self._setSave(error="Meshroom is not connected.")
             return
-        # The file is not read again: a failed save can leave it empty.
-        self._content["data"] = self._toText(self._work)
-        self._sentWork = self._work
-        try:
-            self._path.write_text(json.dumps(self._content), "utf-8")
-        except OSError as error:
-            self._setSave(error=str(error.strerror))
-            return
         self._setSave(isSaving=True)
-        print("saved" if self._nodeState == "same" else "savedForReload", flush=True)
+        self._sentWork = self._work
+        # Chosen now: if the node changes during the writing, Meshroom must refuse the save.
+        message = "saved" if self._nodeState == "same" else "savedForReload"
+        self._task.run(partial(self._writeFile, self._path, self._work),
+                       partial(self._onWritten, message))
 
     @Slot()
     def reload(self) -> None:
@@ -120,6 +121,25 @@ class Session(QObject):
         elif message in NODE_STATES:
             self._nodeState = message
             self.nodeStateChanged.emit()
+
+    def _writeFile(self, path: Path, work: Any, report: Report) -> str:
+        """Write the work in the session file, in a thread. Return the problem, if any."""
+        try:
+            # The file is not read again: a failed save can leave it empty.
+            self._content["data"] = self._toText(work)
+            path.write_text(json.dumps(self._content), "utf-8")
+        except Exception as error:  # Also those of the plugin: the save must always end.
+            traceback.print_exc()
+            return f"{type(error).__name__}: {error}"  # Some errors have no message.
+        return ""
+
+    def _onWritten(self, message: str, problem: str) -> None:
+        if not self._isSaving:
+            return  # Meshroom was closed during the writing.
+        if problem:
+            self._setSave(error=problem)
+        else:
+            print(message, flush=True)
 
     def _readMessages(self) -> None:
         received = b""

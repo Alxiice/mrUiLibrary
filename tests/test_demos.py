@@ -12,6 +12,7 @@ from demo import layers
 from demoWindow import DemoWindow
 from mrUiLibrary import ErrorCatcher, Session
 from mrUiLibrary.window import QML_FOLDER
+from test_backgroundTask import waitForEnd
 
 
 def openDemo(mainFile, **properties):
@@ -33,6 +34,12 @@ def layersDemo(qmlWarnings, tmp_path, monkeypatch):
                     errors=ErrorCatcher())
     demo.session = session
     yield demo
+
+
+def answer(demo, message):
+    """Answer like Meshroom to a save, once the file is written."""
+    waitForEnd(demo.session._task)
+    demo.session.receive(message)
 
 
 def names(demo):
@@ -221,8 +228,9 @@ def testSaveGivesTheLayersToTheNode(layersDemo, capsys):
     layersDemo.click("newButton")
     assert status.property("text") == "Unsaved changes"
     layersDemo.press(Qt.Key_S, Qt.ControlModifier)
-    assert (status.property("text"), capsys.readouterr().out) == ("Saving...", "saved\n")
-    layersDemo.session.receive("ok")
+    assert status.property("text") == "Saving..."
+    answer(layersDemo, "ok")
+    assert capsys.readouterr().out == "saved\n"
     assert status.property("text") == "Saved"
     saved = layers.fromJson(layersDemo.session.data)
     assert [layer.name for layer in saved] == ["Layer 1", "Front", "Middle", "Back"]
@@ -232,7 +240,7 @@ def testChangeDuringASaveIsUnsaved(layersDemo):
     layersDemo.click("newButton")
     layersDemo.click("saveButton")
     layersDemo.click("newButton")
-    layersDemo.session.receive("ok")
+    answer(layersDemo, "ok")
     assert layersDemo.find("saveStatus").property("text") == "Unsaved changes"
     layersDemo.click("undoButton")
     assert layersDemo.find("saveStatus").property("text") == "Saved"
@@ -240,18 +248,18 @@ def testChangeDuringASaveIsUnsaved(layersDemo):
 
 def testUndoDuringASaveIsUnsaved(layersDemo):
     layersDemo.click("saveButton")
-    layersDemo.session.receive("ok")
+    answer(layersDemo, "ok")
     layersDemo.click("newButton")
     layersDemo.click("saveButton")
     assert not layersDemo.find("saveButton").property("enabled")
     layersDemo.click("undoButton")  # The layers that the node had before this save.
-    layersDemo.session.receive("ok")
+    answer(layersDemo, "ok")
     assert layersDemo.find("saveStatus").property("text") == "Unsaved changes"
 
 
 def testDragIsUnsavedOnlyAtItsEnd(layersDemo):
     layersDemo.click("saveButton")
-    layersDemo.session.receive("ok")
+    answer(layersDemo, "ok")
     layersDemo.backend.previewOpacity(0.2)
     assert not layersDemo.session.isUnsaved
     layersDemo.backend.setOpacity(0.2)
@@ -261,7 +269,7 @@ def testDragIsUnsavedOnlyAtItsEnd(layersDemo):
 def testRefusedSaveSaysWhy(layersDemo):
     layersDemo.click("newButton")
     layersDemo.click("saveButton")
-    layersDemo.session.receive("refused: The node is computing.")
+    answer(layersDemo, "refused: The node is computing.")
     text = layersDemo.find("saveStatus").property("text")
     assert text == "Not saved: The node is computing."
     assert layersDemo.session.isUnsaved
@@ -277,7 +285,7 @@ def testFirstLayersAreUnsavedOnANewNode(layersDemo):
     status = layersDemo.find("saveStatus")
     assert status.property("text") == "Unsaved changes"
     layersDemo.click("saveButton")
-    layersDemo.session.receive("ok")
+    answer(layersDemo, "ok")
     assert status.property("text") == "Saved"
 
 
@@ -287,6 +295,7 @@ def testChangedNodeAsksWhetherToSaveTheWork(layersDemo, capsys, button, message)
     layersDemo.session.receive("changed")
     assert isOpen(layersDemo, "blockedDialog")
     layersDemo.click(button)
+    waitForEnd(layersDemo.session._task)
     assert capsys.readouterr().out == message
 
 
@@ -315,7 +324,7 @@ def testClosingAsksOnlyWithUnsavedChanges(layersDemo):
 
 def testSavedWindowClosesWithoutAsking(layersDemo):
     layersDemo.click("saveButton")
-    layersDemo.session.receive("ok")
+    answer(layersDemo, "ok")
     layersDemo.window.close()
     assert not layersDemo.window.isVisible()
 
