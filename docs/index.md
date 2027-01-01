@@ -54,7 +54,7 @@ Meshroom. mrUiLibrary provides them, so that you only write what is specific to 
 
     ---
 
-    The work is saved in the node. The editor knows when its node changes.
+    The work is saved in the node, with its images. The editor knows when its node changes.
 
     [Link with the node](guides/node.md)
 

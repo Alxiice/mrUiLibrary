@@ -26,6 +26,7 @@ from PySide6.QtTest import QTest  # noqa: E402
 
 from demo.layers import Backend  # noqa: E402
 from demoWindow import DemoWindow  # noqa: E402
+from fakeChannel import receive  # noqa: E402
 from mrUiLibrary import ErrorCatcher, Session  # noqa: E402
 from tutorial import writeTutorial  # noqa: E402
 
@@ -59,9 +60,9 @@ def makeWindows() -> None:
     """Make the pictures of whole windows."""
     demo = openLayers()
     savePicture(demo, "layers")
-    demo.session.receive("changed")
+    receive(demo.session, "state", state="changed")
     savePicture(demo, "blocked")
-    demo.session.receive("same")
+    receive(demo.session, "state", state="same")
     demo.click("colorField")
     savePicture(demo, "colorDialog")
 

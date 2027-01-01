@@ -1,69 +1,85 @@
 """Link between an editor and its node in Meshroom.
 
-A session file holds the inputs of the node and the data of the editor. Standard input and output
-carry short messages, one per line:
+The two programs exchange messages, described in nodeLink/channel.py. From Meshroom to the editor:
 
-- editor to Meshroom: `saved` when the data is in the file, `reload` to start again with the node
-  as it is now, and `savedForReload` to do both.
-- Meshroom to editor: `ok` or `refused: reason` after a save, `show` to bring the window forward.
-  `changed` when the name, an input or the saved data of the node changes, `deleted` when the node
-  is no longer in the scene, and `same` when it is back as it was.
+- `file`: a file of the node, with its name. The data is its content.
+- `node`: the label and the inputs of the node, and the names of the attributes for its files. The
+  data is the saved text. It comes after the files, and the editor waits for it to open.
+- `saved` or `refused`, with the reason: the answer to a save.
+- `state`: `changed` when the name, an input or the saved text of the node changes, `deleted` when
+  the node is no longer in the scene, and `same` when it is back as it was.
+- `show`: bring the window forward.
+
+From the editor to Meshroom:
+
+- `file`: a new file, before the save that needs it.
+- `save`: put the text in the node. With `reload`, then start the editor again.
+- `reload`: start the editor again, with the node as it is now.
 
 The other side of the link is nodeLink/launcher.py.
 """
 import json
-import os
-import sys
 import traceback
 from collections.abc import Callable
 from functools import partial
-from pathlib import Path
-from threading import Thread
+from hashlib import sha256
 from typing import Any
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtNetwork import QLocalSocket
 
 from .backgroundTask import BackgroundTask, Report
+from .nodeLink.channel import Channel
 
-REFUSED = "refused: "
-NODE_STATES: tuple[str, ...] = ("same", "changed", "deleted")
+TIMEOUT = 30_000  # Milliseconds. Meshroom can be busy when the editor opens.
 
 
 class Session(QObject):
     """What Meshroom gives to the editor, and the state of the last save.
 
-    Without a file, the editor works alone, to try it without Meshroom. It cannot save.
+    Without the name of a server, the editor works alone, to try it without Meshroom. It cannot
+    save.
     """
 
     shown = Signal()  # Meshroom asks for the window.
     saved = Signal()  # The node has the data.
     saveChanged = Signal()
     nodeStateChanged = Signal()
-    _received = Signal(str)
 
-    def __init__(self, path: str | Path | None = None) -> None:
+    def __init__(self, serverName: str | None = None) -> None:
         super().__init__()
-        self._path: Path | None = Path(path) if path else None
-        content: dict[str, Any] = json.loads(self._path.read_text("utf-8")) if self._path else {}
-        self._content: dict[str, Any] = content
-        self.nodeLabel: str = content.get("nodeLabel", "No node")
-        self.inputs: dict[str, Any] = content.get("inputs", {})  # Value of each input, by name.
-        self.data: str = content.get("data", "")  # Text in the node. Empty for a new node.
+        self.nodeLabel: str = "No node"
+        self.inputs: dict[str, Any] = {}  # Value of each input, by name.
+        self.data: str = ""  # Text in the node. Empty for a new node.
+        self._dataNames: list[str] = []
+        self._files: dict[str, bytes] = {}  # Those that Meshroom has, and the new ones.
+        self._newFiles: list[str] = []  # Names of those to send at the next save.
         self._work: Any = None
         self._nodeWork: Any = None  # The work that the node has. None for a new node.
         self._sentWork: Any = None  # The work of the last save.
+        self._sentText: bytes = b""  # The same, as a text for the node.
         self._toText: Callable[[Any], str] = json.dumps
         self._task: BackgroundTask = BackgroundTask()
         self._isSaving: bool = False
         self._saveError: str = ""
         self._nodeState: str = "same"
-        # The messages come from a thread, and Qt brings them to the thread of the window.
-        self._received.connect(self.receive)
+        self._hasNode: bool = False
+        self._channel: Channel | None = None
+        if serverName:
+            self._connect(serverName)
 
-    def listen(self) -> None:
-        """Receive the messages in a thread, as reading them blocks."""
-        if self._path:
-            Thread(target=self._readMessages, daemon=True).start()
+    def _connect(self, serverName: str) -> None:
+        """Connect to Meshroom, and wait until it has sent the node."""
+        socket = QLocalSocket()
+        self._channel = Channel(socket)
+        self._channel.received.connect(self._receive)
+        socket.connectToServer(serverName)
+        isReady = socket.waitForConnected(TIMEOUT)
+        while isReady and not self._hasNode:
+            isReady = socket.waitForReadyRead(TIMEOUT)
+        if not self._hasNode:
+            raise OSError(f"Meshroom did not send the node: {socket.errorString()}")
+        self._channel.closed.connect(self._onClosed)
 
     def startWork(self, work: Any, toText: Callable[[Any], str]) -> None:
         """Give the first work of the editor, which comes from `data` or is new.
@@ -91,65 +107,92 @@ class Session(QObject):
         If the node has changed, Meshroom starts the editor again after the save.
         """
         if self._isSaving:
-            return  # Meshroom may be reading the file.
-        if not self._path:
+            return
+        if not (self._channel and self._channel.isOpen):
             self._setSave(error="Meshroom is not connected.")
             return
         self._setSave(isSaving=True)
         self._sentWork = self._work
-        # Chosen now: if the node changes during the writing, Meshroom must refuse the save.
-        message = "saved" if self._nodeState == "same" else "savedForReload"
-        self._task.run(partial(self._writeFile, self._path, self._work),
-                       partial(self._onWritten, message))
+        # Chosen now: if the node changes before the end, Meshroom must refuse the save.
+        reload = self._nodeState != "same"
+        self._task.run(partial(self._makeText, self._work), partial(self._sendSave, reload))
+
+    def writeData(self, attributeName: str, content: bytes, extension: str) -> str:
+        """Keep a file for the node, and return its name, such as `masks/3fa9c1….png`.
+
+        It is for the `toText` of `startWork`, which puts the name in the text of the node, as it
+        is. The node only keeps the files that its text names. The name comes from the content, so
+        another content changes the text, and Meshroom computes the node again.
+
+        attributeName: one of the `dataNames` of openEditor.
+        """
+        if attributeName not in self._dataNames:
+            raise ValueError(f"'{attributeName}' is not in the dataNames of openEditor.")
+        name = f"{attributeName}/{sha256(content).hexdigest()[:20]}{extension}"
+        if name not in self._files:
+            self._files[name] = content
+            self._newFiles.append(name)
+        return name
+
+    def readData(self, name: str) -> bytes:
+        """Return the content of a file of the node, from the name that `writeData` gave."""
+        if name not in self._files:
+            raise FileNotFoundError(f"The node '{self.nodeLabel}' does not have the file "
+                                    f"'{name}'.")
+        return self._files[name]
 
     @Slot()
     def reload(self) -> None:
         """Ask Meshroom to start the editor again with the node as it is now, without saving."""
-        print("reload", flush=True)
+        if self._channel:
+            self._channel.send("reload")
 
-    def receive(self, message: str) -> None:
-        """Apply a message of Meshroom."""
-        if message == "ok":
-            self.data = self._content["data"]
-            self._nodeWork = self._sentWork
-            self._setSave()
-            self.saved.emit()
-        elif message.startswith(REFUSED):
-            self._setSave(error=message.removeprefix(REFUSED))
-        elif message == "show":
-            self.shown.emit()
-        elif message in NODE_STATES:
-            self._nodeState = message
-            self.nodeStateChanged.emit()
-
-    def _writeFile(self, path: Path, work: Any, report: Report) -> str:
-        """Write the work in the session file, in a thread. Return the problem, if any."""
+    def _makeText(self, work: Any, report: Report) -> str:
+        """Turn the work into a text, in a thread. Return the problem, if any."""
         try:
-            # The file is not read again: a failed save can leave it empty.
-            self._content["data"] = self._toText(work)
-            path.write_text(json.dumps(self._content), "utf-8")
+            self._sentText = self._toText(work).encode()
         except Exception as error:  # Also those of the plugin: the save must always end.
             traceback.print_exc()
             return f"{type(error).__name__}: {error}"  # Some errors have no message.
         return ""
 
-    def _onWritten(self, message: str, problem: str) -> None:
-        if not self._isSaving:
-            return  # Meshroom was closed during the writing.
+    def _sendSave(self, reload: bool, problem: str) -> None:
+        """Send the new files, then the text that names them."""
+        if not (self._isSaving and self._channel):
+            return  # Meshroom was closed before the end of the thread.
         if problem:
             self._setSave(error=problem)
-        else:
-            print(message, flush=True)
+            return
+        for name in self._newFiles:
+            self._channel.send("file", self._files[name], name=name)
+        self._newFiles.clear()
+        self._channel.send("save", self._sentText, reload=reload)
 
-    def _readMessages(self) -> None:
-        received = b""
-        # Reading sys.stdin would keep it locked, and Python could not exit.
-        while part := os.read(sys.stdin.fileno(), 4096):
-            *lines, received = (received + part).split(b"\n")
-            for line in lines:
-                self._received.emit(line.decode("utf-8").strip())
-        self._path = None  # Another save cannot reach Meshroom.
-        self._received.emit(f"{REFUSED}Meshroom is closed.")
+    def _receive(self, kind: str, values: dict[str, Any], data: bytes) -> None:
+        """Apply a message of Meshroom."""
+        if kind == "file":
+            self._files[values["name"]] = data
+        elif kind == "node":
+            self.nodeLabel = values["label"]
+            self.inputs = values["inputs"]
+            self._dataNames = values["dataNames"]
+            self.data = data.decode()
+            self._hasNode = True
+        elif kind == "saved":
+            self.data = self._sentText.decode()
+            self._nodeWork = self._sentWork
+            self._setSave()
+            self.saved.emit()
+        elif kind == "refused":
+            self._setSave(error=values["reason"])
+        elif kind == "state":
+            self._nodeState = values["state"]
+            self.nodeStateChanged.emit()
+        elif kind == "show":
+            self.shown.emit()
+
+    def _onClosed(self) -> None:
+        self._setSave(error="Meshroom is closed.")
 
     def _setSave(self, isSaving: bool = False, error: str = "") -> None:
         self._isSaving = isSaving

@@ -18,7 +18,7 @@ flowchart TB
         direction LR
         session["session.py"] <--> backend["Backend of the plugin"] <--> qml["Window of the plugin"]
     end
-    meshroom <-->|"session file and messages"| editor
+    meshroom <-->|"messages on a local socket"| editor
 ```
 
 - **In Meshroom,** `nodeLink` starts the editor, watches the node, and puts the work in it.
@@ -51,7 +51,9 @@ can be compared with `==`.
 | `undoStack.py` | The undo stack, made with the `QUndoStack` of Qt |
 | `session.py` | The link with the node, in the editor |
 | `nodeLink/launcher.py` | The link with the editor, in Meshroom |
+| `nodeLink/channel.py` | The messages between the two, for both sides |
 | `nodeLink/jsonParam.py` | The attribute that keeps the work |
+| `nodeLink/dataEmbedding.py` | The attribute that keeps files in the node |
 | `backgroundTask.py` | A job in a thread, and its progress |
 | `errorCatcher.py` | The errors of Python, for the window |
 | `bookmarks.py` | The folders that the user keeps |
@@ -79,5 +81,11 @@ Plugins keep full control of their interface: they call the library, and it neve
 | A Git submodule, not a package | Each plugin chooses its version. Two plugins can use different ones in the same Meshroom |
 | `nodeLink` is imported from the package of the node | Otherwise, the plugins would share the first copy that Meshroom loads |
 | The work is compared as an object, and only becomes a text at a save | Writing a large JSON at each change would freeze the window |
-| The window has its own undo, not the one of Meshroom | Meshroom would keep a full copy of the work for each save |
+| The two processes use a local socket, not the standard input and output | A `print` of the plugin cannot mix with the messages |
+| A message gives the size of its data | The data can have any bytes, so nothing goes through a temporary file |
+| The files are in the node, not in a folder | They follow the project everywhere, even before its first save |
+| The files are in their own attribute, not in the text | The text stays small, and it alone decides when Meshroom computes the node again |
+| The files are named by their content | Meshroom only computes a node again when its text changes |
+| The window has its own undo, and Meshroom only gets the saves | Each step would change the node, and Meshroom would keep a full copy of its text |
+| The text and its files are in the same undo step of Meshroom | Otherwise, an undo could bring back a text without its files |
 | The keys of undo belong to the window, not to the buttons | They work without the buttons. Qt ignores a key that two items use |

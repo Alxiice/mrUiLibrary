@@ -1,14 +1,21 @@
-"""Tests of the Meshroom side of the link, with a fake scene and without starting a process."""
+"""Tests of the Meshroom side of the link, with a fake scene."""
 import json
+import logging
+import os
 import sys
+from base64 import b64encode
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QByteArray, QProcess
-from PySide6.QtGui import QUndoStack
+from PySide6.QtCore import QProcess
+from PySide6.QtGui import QUndoCommand, QUndoStack
 
-from mrUiLibrary.nodeLink import launcher
+from fakeChannel import FakeChannel, receive
+from mrUiLibrary.nodeLink import dataEmbedding, launcher
+from mrUiLibrary.nodeLink.dataEmbedding import readData
 from mrUiLibrary.nodeLink.launcher import Editor
+from test_backgroundTask import waitUntil
 
 
 class FakeAttribute:
@@ -23,7 +30,8 @@ class FakeAttribute:
 
     @value.setter
     def value(self, value):
-        json.loads(value)
+        if value:
+            json.loads(value)
         self._value = value
 
 
@@ -40,6 +48,21 @@ class FakePath:
         return self.value.replace("${ASSETS}", "/assets")
 
 
+class ResetCommand(QUndoCommand):
+    """Reset of an attribute in Meshroom."""
+
+    def __init__(self, attribute):
+        super().__init__()
+        self.attribute = attribute
+        self.before = attribute.value
+
+    def redo(self):
+        self.attribute._value = ""
+
+    def undo(self):
+        self.attribute._value = self.before
+
+
 class FakeNode:
     """Node with an input and the data of an editor."""
 
@@ -51,7 +74,8 @@ class FakeNode:
         self.graph = graph
         self.name = "Node_1"
         self.attribute = {"image": FakePath("/a.png"),
-                          "data": FakeAttribute('"old"')}.get
+                          "data": FakeAttribute('"old"'),
+                          "masks": SimpleNamespace(value="")}.get
 
     def getName(self):
         return self.name
@@ -59,64 +83,76 @@ class FakeNode:
 
 @pytest.fixture
 def editor(app, monkeypatch):
-    """The editor of a node, with new data in its session file. Its messages are in `sent`."""
+    """The editor of a node. Its process does not start. Its messages are in `sent`."""
     nodes = {}
     graph = SimpleNamespace(node=nodes.get, nodes=nodes)
     nodes["Node_1"] = FakeNode(graph)
     scene = SimpleNamespace(graph=graph, undoStack=QUndoStack())
     monkeypatch.setattr(app, "activeProject", scene, raising=False)
-    editor = Editor(nodes["Node_1"], "plugin.editor", ["image"], "data")
-    editor.identity = editor._readIdentity(editor.node)
-    writeData(editor, '"new"')
-    editor.sent = []
-    editor.write = editor.sent.append
+    editor = Editor(nodes["Node_1"], "plugin.editor", ["image"], "data", ["masks"])
+    editor.start = lambda program, arguments: None
+    editor.waitForStarted = lambda: True
+    editor.launch()
+    editor.channel = FakeChannel()
+    editor.sent = editor.channel.sent
     editor.kill = lambda: editor.sent.append("killed")
-    yield editor
-    editor.folder.cleanup()
+    return editor
 
 
-def receive(editor, message):
-    """Give a message of the editor to Meshroom's side."""
-    lines = [QByteArray(message + b"\n")]
-    editor.canReadLine = lambda: bool(lines)
-    editor.readLine = lines.pop
-    editor._readMessages()
+SAVED = ("saved", {}, b"")
 
 
-def writeData(editor, data):
-    """Write the session file, like the editor before it sends `saved`."""
-    editor.sessionPath.write_text(json.dumps({"data": data}), "utf-8")
+def state(name):
+    """Return the message that tells the state of the node."""
+    return "state", {"state": name}, b""
+
+
+def save(editor, text='"new"', reload=False):
+    """Save a text, like the editor."""
+    receive(editor, "save", text.encode(), reload=reload)
 
 
 def savedData(editor):
     return editor.node.attribute("data").value
 
 
-def testSavePutsTheDataInTheNodeWithoutBlocking(editor):
-    receive(editor, b"saved")
+def testSavePutsTheTextInTheNodeWithoutBlocking(editor):
+    save(editor)
     assert savedData(editor) == '"new"'
     editor._checkNode()
-    assert editor.sent == [b"ok\n"]
+    assert editor.sent == [SAVED]
 
 
-def testSaveMarksTheProjectAsModifiedWithoutAnUndoStep(app, editor):
+def testSaveIsAnUndoStepOfTheProject(app, editor):
     undoStack = app.activeProject.undoStack
-    editor._save()
-    assert not undoStack.isClean() and undoStack.count() == 0
+    save(editor)
+    assert not undoStack.isClean() and undoStack.count() == 1
     undoStack.setClean()  # Meshroom does this when it saves the project.
-    editor._save()  # The data is the same.
+    save(editor)  # The text is the same.
     assert undoStack.isClean()
+    undoStack.undo()
+    assert savedData(editor) == '"old"' and not undoStack.isClean()
+
+
+def testUndoOfASaveFindsTheNodeAfterItsDeletion(app, editor):
+    save(editor)
+    node = FakeNode(editor.graph)
+    node.attribute("data").value = '"new"'
+    editor.graph.nodes["Node_1"] = node  # Undoing the deletion makes another object.
+    app.activeProject.undoStack.undo()
+    assert node.attribute("data").value == '"old"'
 
 
 def testSaveIsRefusedWhileTheNodeComputes(editor):
     editor.node.locked = True
-    assert "computing" in editor._save()
+    save(editor)
+    assert editor.sent == [("refused", {"reason": "The node is computing."}, b"")]
     assert savedData(editor) == '"old"'
 
 
-def testInvalidDataIsRefused(app, editor):
-    writeData(editor, "{")
-    assert editor._save()
+def testInvalidTextIsRefused(app, editor):
+    save(editor, "{")
+    assert editor.sent[0][0] == "refused"
     assert savedData(editor) == '"old"' and app.activeProject.undoStack.isClean()
 
 
@@ -125,25 +161,101 @@ def testChangedNodeBlocksUntilItIsBack(editor):
     image.value = "/b.png"
     editor._checkNode()
     editor._checkNode()
-    receive(editor, b"saved")
+    save(editor)
     assert savedData(editor) == '"old"'
     image.value = "/a.png"
     editor._checkNode()
-    assert editor.sent == [b"changed\n", b"refused: The node has changed.\n", b"same\n"]
+    assert editor.sent == [
+        state("changed"), ("refused", {"reason": "The node has changed."}, b""), state("same")]
 
 
 def testListIsReadAndItsChangeBlocks(editor):
     image = editor.node.attribute("image")
     image.type = "ListAttribute"
     image.value = [FakePath("${ASSETS}/a.png")]  # Meshroom's list holds attributes.
-    editor.start = lambda program, arguments: None
-    editor.waitForStarted = lambda: True
     editor.launch()
-    content = json.loads(editor.sessionPath.read_text("utf-8"))
-    assert content["inputs"] == {"image": ["/assets/a.png"]}
+    assert editor.identity["inputs"] == {"image": ["/assets/a.png"]}
     image.value.append(FakePath("/b.png"))
     editor._checkNode()
-    assert editor.sent == [b"changed\n"]
+    assert editor.sent == [state("changed")]
+
+
+def saveMask(editor, name, reload=False):
+    """Save a file and its name in the node, like an editor. The content is the name."""
+    receive(editor, "file", name.encode(), name=f"masks/{name}")
+    save(editor, json.dumps({"image": f"masks/{name}"}), reload)
+
+
+def getMasks(editor):
+    return list(json.loads(editor.node.attribute("masks").value or "{}"))
+
+
+def testNodeKeepsOnlyTheFilesOfItsText(editor):
+    saveMask(editor, "a.png")
+    assert getMasks(editor) == ["a.png"]
+    saveMask(editor, "b.png")
+    assert getMasks(editor) == ["b.png"] and readData(editor.node, "masks/b.png") == b"b.png"
+    with pytest.raises(FileNotFoundError, match="masks/a.png"):
+        readData(editor.node, "masks/a.png")
+    # The user undoes the second stroke in the editor, which does not send the file again.
+    save(editor, '{"image": "masks/a.png"}')
+    assert readData(editor.node, "masks/a.png") == b"a.png"
+    assert editor.sent == [SAVED] * 3
+
+
+def testUndoOfASaveBringsBackTheTextWithItsFile(app, editor):
+    undoStack = app.activeProject.undoStack
+    saveMask(editor, "a.png")
+    saveMask(editor, "b.png")
+    editor.sent.clear()
+    undoStack.undo()
+    assert savedData(editor) == '{"image": "masks/a.png"}' and getMasks(editor) == ["a.png"]
+    editor._checkNode()
+    assert editor.sent == [state("changed")]  # The editor does not show the work of the node.
+    undoStack.redo()
+    assert savedData(editor) == '{"image": "masks/b.png"}' and getMasks(editor) == ["b.png"]
+    editor._checkNode()
+    assert editor.sent == [state("changed"), state("same")]
+
+
+def testUndoOfAResetStillHasItsFile(app, editor):
+    undoStack = app.activeProject.undoStack
+    saveMask(editor, "a.png")
+    undoStack.push(ResetCommand(editor.node.attribute("data")))
+    save(editor, '{"image": "masks/a.png"}', reload=True)  # The user keeps the work.
+    editor.launch()
+    saveMask(editor, "b.png")
+    assert getMasks(editor) == ["b.png"]
+    for _ in range(3):  # The two saves, then the reset.
+        undoStack.undo()
+    assert savedData(editor) == '{"image": "masks/a.png"}'
+    assert readData(editor.node, "masks/a.png") == b"a.png"
+
+
+def testUndoStepsShareTheFilesThatDidNotChange(app, editor):
+    undoStack = app.activeProject.undoStack
+    saveMask(editor, "a.png")
+    receive(editor, "file", b"b.png", name="masks/b.png")
+    save(editor, '["masks/a.png", "masks/b.png"]')
+    (_, first), (_, second) = (undoStack.command(index)._after for index in range(2))
+    assert list(second) == ["masks/a.png", "masks/b.png"]
+    assert first["masks/a.png"] is second["masks/a.png"]
+
+
+def testFilesReadOneByOneAreParsedOnce(editor):
+    files = {f"{index}.png": b64encode(bytes([index])).decode() for index in range(3)}
+    editor.node.attribute("masks").value = json.dumps(files)
+    dataEmbedding._parseFiles.cache_clear()
+    contents = [readData(editor.node, f"masks/{index}.png") for index in range(3)]
+    assert contents == [b"\x00", b"\x01", b"\x02"]
+    assert dataEmbedding._parseFiles.cache_info().misses == 1
+
+
+def testRefusedSaveKeepsTheFilesOfTheNode(editor):
+    saveMask(editor, "a.png")
+    receive(editor, "file", b"b.png", name="masks/b.png")
+    save(editor, "{masks/b.png")
+    assert editor.sent[-1][0] == "refused" and getMasks(editor) == ["a.png"]
 
 
 def testVariablesOfAPathAreReplaced(editor):
@@ -154,21 +266,26 @@ def testVariablesOfAPathAreReplaced(editor):
 def testDeletedNodeBlocksUntilItIsBack(editor):
     del editor.graph.nodes["Node_1"]
     editor._checkNode()
-    assert "no longer in the scene" in editor._save()
-    receive(editor, b"reload")  # There is nothing to show.
+    receive(editor, "reload")  # There is nothing to show.
     editor.graph.nodes["Node_1"] = FakeNode(editor.graph)  # An undo makes another object.
     editor._checkNode()
-    assert editor.sent == [b"deleted\n", b"same\n"]
+    assert editor.sent == [state("deleted"), state("same")]
+
+
+def testSaveOfADeletedNodeIsRefused(editor):
+    del editor.graph.nodes["Node_1"]
+    save(editor)
+    assert "no longer in the scene" in editor.sent[0][1]["reason"]
 
 
 def testNodeThatComesBackWithoutTheSavedDataHasChanged(editor):
-    receive(editor, b"saved")
+    save(editor)
     del editor.graph.nodes["Node_1"]
     editor._checkNode()
     editor.graph.nodes["Node_1"] = FakeNode(editor.graph)  # Redoing its creation does this.
     editor._checkNode()
-    assert editor.sent == [b"ok\n", b"deleted\n", b"changed\n"]
-    receive(editor, b"savedForReload")
+    assert editor.sent == [SAVED, state("deleted"), state("changed")]
+    save(editor, reload=True)
     assert savedData(editor) == '"new"'
 
 
@@ -179,7 +296,7 @@ def testNodeIsFollowedAfterItsDeletionIsUndone(editor):
     nodes["Node_2"] = nodes.pop("Node_1")
     nodes["Node_2"].name = "Node_2"
     editor._checkNode()
-    assert editor.sent == [b"changed\n"] and editor.findNode() is nodes["Node_2"]
+    assert editor.sent == [state("changed")] and editor.findNode() is nodes["Node_2"]
 
 
 def testRenamedNodeHasChanged(editor):
@@ -190,21 +307,23 @@ def testRenamedNodeHasChanged(editor):
     editor.node.name = "Node_1"
     nodes["Node_1"] = nodes.pop("Node_2")
     editor._checkNode()
-    assert editor.sent == [b"changed\n", b"same\n"]
+    assert editor.sent == [state("changed"), state("same")]
 
 
-@pytest.mark.parametrize("message, data", [(b"savedForReload", '"new"'), (b"reload", '"old"')])
+@pytest.mark.parametrize("message, data", [
+    (("save", b'"new"', {"reload": True}), '"new"'), (("reload", b"", {}), '"old"')])
 def testChangedNodeReloadsWithOrWithoutTheWork(editor, message, data):
+    kind, content, values = message
     editor.node.attribute("image").value = "/b.png"
-    receive(editor, message)
+    receive(editor, kind, content, **values)
     assert editor.sent == ["killed"] and editor.isReloading
     assert savedData(editor) == data
 
 
 def testRefusedSaveDoesNotReload(editor):
     editor.node.locked = True
-    receive(editor, b"savedForReload")
-    assert editor.sent == [b"refused: The node is computing.\n"]
+    save(editor, reload=True)
+    assert editor.sent == [("refused", {"reason": "The node is computing."}, b"")]
 
 
 def testEditorWithAWrongAttributeIsForgotten(editor, monkeypatch):
@@ -223,9 +342,8 @@ def testEditorThatCannotReloadIsForgotten(editor, monkeypatch):
     editor.showError = errors.append
     monkeypatch.setattr(launcher, "_editors", [editor])
     editor.isReloading = True
-    editor.sessionPath.unlink()
-    editor.sessionPath.mkdir()  # Nothing can be written there.
-    with pytest.raises(OSError):
+    editor.inputNames = ["missing"]
+    with pytest.raises(AttributeError):
         editor._onFinished(0)
     assert errors and launcher._editors == []
 
@@ -238,7 +356,6 @@ def testEditorStartsWithThePythonOfThePlugin(editor, monkeypatch, tmp_path):
     monkeypatch.setattr(provider, "runtimeEnv", {"PATH": str(tmp_path)})
     programs = []
     editor.start = lambda program, arguments: programs.append(program)
-    editor.waitForStarted = lambda: True
     editor.launch()
     python.unlink()
     editor.launch()  # Qt reports that it is missing.
@@ -249,7 +366,52 @@ def testEditorThatCannotStartIsForgotten(editor, monkeypatch):
     errors = []
     editor.showError = errors.append
     editor.start = lambda program, arguments: QProcess.start(editor, "missingProgram")
+    del editor.waitForStarted
     monkeypatch.setattr(launcher, "_editors", [editor])
     editor.launch()
     assert errors and launcher._editors == []
-    assert not editor.sessionPath.parent.exists()
+
+
+# An editor without a window. It adds a file to those of the node, and prints during the save.
+EDITOR = """
+import json
+import sys
+from PySide6.QtCore import QCoreApplication
+from mrUiLibrary import Session
+app = QCoreApplication([])
+session = Session(sys.argv[1])
+old = json.loads(session.data)
+
+def toText(work):
+    print("no end of line", end="")
+    return json.dumps([*old, session.writeData("masks", session.readData(old[0]) * 2, ".png")])
+
+session.saved.connect(lambda: print("node has", session.data))
+session.shown.connect(app.quit)
+session.startWork(1, toText)
+session.save()
+app.exec()
+"""
+
+
+def testEditorReadsAndSavesInAnotherProcess(editor, monkeypatch, caplog):
+    caplog.set_level(logging.INFO)
+    monkeypatch.setattr(launcher, "_editors", [editor])
+    provider = editor.node.nodeDesc.provider
+    monkeypatch.setattr(provider, "runtimeEnv",
+                        {**os.environ, "PYTHONPATH": str(Path(__file__).parents[2])})
+    mask = bytes(range(256)) * 10000
+    editor.node.attribute("data").value = '["masks/a.png"]'
+    editor.node.attribute("masks").value = json.dumps({"a.png": b64encode(mask).decode()})
+    editor.channel = None
+    editor.start = lambda program, arguments: QProcess.start(
+        editor, sys.executable, ["-c", EDITOR, arguments[-1]])
+    del editor.waitForStarted
+    editor.launch()
+    waitUntil(lambda: "node has" in caplog.text)
+    first, second = json.loads(savedData(editor))
+    assert first == "masks/a.png" and readData(editor.node, first) == mask
+    assert readData(editor.node, second) == mask * 2
+    assert "no end of line" in caplog.text
+    editor.bringForward()
+    waitUntil(lambda: launcher._editors == [])  # The window has closed.

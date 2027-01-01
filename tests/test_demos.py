@@ -2,15 +2,17 @@
 import json
 import sys
 import threading
+from dataclasses import replace
 
 import pytest
 from PySide6.QtCore import QObject, QPoint, QPointF, Qt
-from PySide6.QtGui import QColor, QGuiApplication
+from PySide6.QtGui import QColor, QGuiApplication, QImage
 from PySide6.QtTest import QTest
 
-from demo import layers
+from demo import layers, paint, painting
 from demoWindow import DemoWindow
-from mrUiLibrary import ErrorCatcher, Session
+from fakeChannel import openSession, receive
+from mrUiLibrary import ErrorCatcher
 from mrUiLibrary.window import QML_FOLDER
 from test_backgroundTask import waitForEnd
 
@@ -22,28 +24,84 @@ def openDemo(mainFile, **properties):
 
 
 @pytest.fixture
-def layersDemo(qmlWarnings, tmp_path, monkeypatch):
+def layersDemo(qmlWarnings, monkeypatch):
     """The demo of the layers, on a new node."""
     for module in (sys, threading):
         monkeypatch.setattr(module, "excepthook", module.excepthook)  # Put back after the test.
-    path = tmp_path / "session.json"
-    path.write_text(json.dumps({"nodeLabel": "UiDemo_1", "data": "",
-                                "inputs": {"background": "#203040"}}))
-    session = Session(path)
+    session = openSession(label="UiDemo_1", inputs={"background": "#203040"})
     demo = openDemo("Layers.qml", backend=layers.Backend(session), session=session,
                     errors=ErrorCatcher())
     demo.session = session
     yield demo
 
 
-def answer(demo, message):
-    """Answer like Meshroom to a save, once the file is written."""
+def answer(demo, kind="saved", **values):
+    """Answer like Meshroom to a save, once the editor has sent it."""
     waitForEnd(demo.session._task)
-    demo.session.receive(message)
+    receive(demo.session, kind, **values)
 
 
 def names(demo):
     return [layer["name"] for layer in demo.backend.layers]
+
+
+def openPaint(data="", files={}):
+    """Open the demo that paints, on a node with this text and these files."""
+    session = openSession(data, dataNames=["images", "strokes"])
+    for name, content in files.items():
+        receive(session, "file", content, name=name)
+    provider = paint.PaintingProvider()
+    demo = openDemo("Paint.qml", backend=paint.Backend(session, provider), session=session,
+                    imageProviders={"painting": provider})
+    demo.session = session
+    demo.getImage = lambda: provider.image
+    demo.getColor = lambda x, y: provider.image.pixelColor(x, y).name()
+    return demo
+
+
+def testPaintingIsKeptInTheNode(qmlWarnings):
+    demo = openPaint()
+    blank = demo.getColor(100, 100)
+    view = demo.find("painting")
+    start, end = (view.mapToScene(QPointF(x, 100)).toPoint() for x in (60, 200))
+    QTest.mousePress(demo.window, Qt.LeftButton, pos=start)
+    QTest.mouseMove(demo.window, end)
+    QTest.mouseRelease(demo.window, Qt.LeftButton, pos=end)
+    assert demo.getColor(100, 100) == "#2a82da" and demo.session.isUnsaved
+    assert demo.backend.undoStack.count() == 1
+    demo.click("saveButton")
+    answer(demo)
+    files = {values["name"]: data for kind, values, data in demo.session.sent if kind == "file"}
+    names = json.loads(demo.session.data)
+    assert list(files) == [names["image"], *names["strokes"]] and len(names["strokes"]) == 1
+    assert not demo.session.isUnsaved
+    image = demo.getImage()
+    demo.backend.undoStack.undo()
+    assert demo.getColor(100, 100) == blank
+    again = openPaint(demo.session.data, files)
+    assert again.getImage() == image and not again.session.isUnsaved
+
+
+def testStrokesBecomeTheImageWhenThereAreTooMany(monkeypatch):
+    monkeypatch.setattr(painting, "MAX_STROKES", 2)
+    files = {}
+
+    def writeData(attributeName, content, extension):
+        name = f"{attributeName}/{hash(content)}{extension}"
+        files[name] = content
+        return name
+
+    work = painting.makeBlank()
+    strokeCounts = []
+    for x in (100, 200, 300, 400):
+        image = QImage(work.image)
+        painting.drawLine(image, "red", QPointF(x, 100), QPointF(x, 100))
+        work = painting.addStroke(replace(work, image=image), painting.Stroke("red", ((x, 100),)))
+        text = painting.toJson(work, writeData)
+        strokeCounts.append(len(json.loads(text)["strokes"]))
+        again = painting.fromJson(text, files.get).image
+        assert again == work.image and again.pixelColor(x, 100).name() == "#ff0000"
+    assert strokeCounts == [1, 2, 0, 1]
 
 
 def testComponentsDemoShowsEveryComponent(qmlWarnings):
@@ -252,14 +310,13 @@ def testInputOfTheNodeIsShown(layersDemo):
     assert canvas.property("color").name() == "#203040"
 
 
-def testSaveGivesTheLayersToTheNode(layersDemo, capsys):
+def testSaveGivesTheLayersToTheNode(layersDemo):
     status = layersDemo.find("saveStatus")
     layersDemo.click("newButton")
     assert status.property("text") == "Unsaved changes"
     layersDemo.press(Qt.Key_S, Qt.ControlModifier)
     assert status.property("text") == "Saving..."
-    answer(layersDemo, "ok")
-    assert capsys.readouterr().out == "saved\n"
+    answer(layersDemo)
     assert status.property("text") == "Saved"
     saved = layers.fromJson(layersDemo.session.data)
     assert [layer.name for layer in saved] == ["Layer 1", "Front", "Middle", "Back"]
@@ -269,7 +326,7 @@ def testChangeDuringASaveIsUnsaved(layersDemo):
     layersDemo.click("newButton")
     layersDemo.click("saveButton")
     layersDemo.click("newButton")
-    answer(layersDemo, "ok")
+    answer(layersDemo)
     assert layersDemo.find("saveStatus").property("text") == "Unsaved changes"
     layersDemo.click("undoButton")
     assert layersDemo.find("saveStatus").property("text") == "Saved"
@@ -277,18 +334,18 @@ def testChangeDuringASaveIsUnsaved(layersDemo):
 
 def testUndoDuringASaveIsUnsaved(layersDemo):
     layersDemo.click("saveButton")
-    answer(layersDemo, "ok")
+    answer(layersDemo)
     layersDemo.click("newButton")
     layersDemo.click("saveButton")
     assert not layersDemo.find("saveButton").property("enabled")
     layersDemo.click("undoButton")  # The layers that the node had before this save.
-    answer(layersDemo, "ok")
+    answer(layersDemo)
     assert layersDemo.find("saveStatus").property("text") == "Unsaved changes"
 
 
 def testDragIsUnsavedOnlyAtItsEnd(layersDemo):
     layersDemo.click("saveButton")
-    answer(layersDemo, "ok")
+    answer(layersDemo)
     layersDemo.backend.previewOpacity(0.2)
     assert not layersDemo.session.isUnsaved
     layersDemo.backend.setOpacity(0.2)
@@ -298,7 +355,7 @@ def testDragIsUnsavedOnlyAtItsEnd(layersDemo):
 def testRefusedSaveSaysWhy(layersDemo):
     layersDemo.click("newButton")
     layersDemo.click("saveButton")
-    answer(layersDemo, "refused: The node is computing.")
+    answer(layersDemo, "refused", reason="The node is computing.")
     text = layersDemo.find("saveStatus").property("text")
     assert text == "Not saved: The node is computing."
     assert layersDemo.session.isUnsaved
@@ -314,26 +371,27 @@ def testFirstLayersAreUnsavedOnANewNode(layersDemo):
     status = layersDemo.find("saveStatus")
     assert status.property("text") == "Unsaved changes"
     layersDemo.click("saveButton")
-    answer(layersDemo, "ok")
+    answer(layersDemo)
     assert status.property("text") == "Saved"
 
 
 @pytest.mark.parametrize("button, message", [
-    ("saveAndReloadButton", "savedForReload\n"), ("reloadButton", "reload\n")])
-def testChangedNodeAsksWhetherToSaveTheWork(layersDemo, capsys, button, message):
-    layersDemo.session.receive("changed")
+    ("saveAndReloadButton", ("save", {"reload": True})), ("reloadButton", ("reload", {}))])
+def testChangedNodeAsksWhetherToSaveTheWork(layersDemo, button, message):
+    receive(layersDemo.session, "state", state="changed")
     assert isOpen(layersDemo, "blockedDialog")
     layersDemo.click(button)
     waitForEnd(layersDemo.session._task)
-    assert capsys.readouterr().out == message
+    (kind, values, _), = layersDemo.session.sent
+    assert (kind, values) == message
 
 
 def testBlockedWindowIgnoresTheKeysUntilItIsFree(layersDemo):
-    layersDemo.session.receive("changed")
+    receive(layersDemo.session, "state", state="changed")
     assert isOpen(layersDemo, "blockedDialog")
     layersDemo.press("n")
     assert len(names(layersDemo)) == 3
-    layersDemo.session.receive("same")
+    receive(layersDemo.session, "state", state="same")
     assert not isOpen(layersDemo, "blockedDialog")
     layersDemo.press("n")
     assert len(names(layersDemo)) == 4
@@ -400,7 +458,7 @@ def testLongErrorScrolls(layersDemo):
 
 def testSavedWindowClosesWithoutAsking(layersDemo):
     layersDemo.click("saveButton")
-    answer(layersDemo, "ok")
+    answer(layersDemo)
     layersDemo.window.close()
     assert not layersDemo.window.isVisible()
 

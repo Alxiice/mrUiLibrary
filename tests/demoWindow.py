@@ -4,19 +4,23 @@ from PySide6.QtTest import QTest
 
 from demo import square
 from demo.run import DEMO_FOLDER
-from mrUiLibrary import Bookmarks, openWindow
+from mrUiLibrary import Bookmarks, createEngine, loadWindow
 
 
 class DemoWindow:
     """An open demo, with shortcuts to what the tests look at."""
 
-    def __init__(self, nodeLabel="UiDemo_1", mainFile="Square.qml", **properties):
+    def __init__(self, nodeLabel="UiDemo_1", mainFile="Square.qml", imageProviders={},
+                 **properties):
         if mainFile == "Square.qml":
             properties["backend"] = square.Backend()
         if mainFile == "Components.qml":
             properties["bookmarks"] = Bookmarks("test")
         self.backend = properties.get("backend")
-        self.engine = openWindow(DEMO_FOLDER / mainFile, nodeLabel=nodeLabel, **properties)
+        self.engine = createEngine()
+        for name, provider in imageProviders.items():
+            self.engine.addImageProvider(name, provider)
+        loadWindow(self.engine, DEMO_FOLDER / mainFile, nodeLabel=nodeLabel, **properties)
         self.window = self.engine.rootObjects()[0]
         self.activate()
 

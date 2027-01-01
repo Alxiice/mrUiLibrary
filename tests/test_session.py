@@ -1,85 +1,58 @@
 """Tests of the editor side of the link with Meshroom."""
 import json
-import os
-import subprocess
-import sys
 import threading
-from pathlib import Path
 
 import pytest
 
+from fakeChannel import openSession, receive
 from mrUiLibrary import Session
 from test_backgroundTask import waitForEnd
 
-# An editor without a window, which saves then writes what it receives.
-EDITOR = """
-import json
-import sys
-from PySide6.QtCore import QCoreApplication
-from mrUiLibrary import Session
-app = QCoreApplication([])
-session = Session(sys.argv[1])
-session.saved.connect(lambda: print("node has", session.data, flush=True))
-session.nodeStateChanged.connect(lambda: print("node is", session.nodeState, flush=True))
-session.shown.connect(app.quit)
-session.listen()
-session.startWork([1], json.dumps)
-session.save()
-app.exec()
-"""
-
 
 @pytest.fixture
-def path(app, tmp_path):
-    """The session file of a new node."""
-    path = tmp_path / "session.json"
-    path.write_text(json.dumps({"nodeLabel": "Node", "inputs": {"image": "/a.png"}, "data": ""}))
-    return path
+def session(app):
+    """The session of an editor that is open on a new node."""
+    return openSession(inputs={"image": "/a.png"}, dataNames=["masks"])
 
 
 def save(session, work=None):
-    """Save the work, and wait until the thread has written the file."""
+    """Save the work, and wait until the thread has made the text."""
     session.setWork(work)
     session.save()
     waitForEnd(session._task)
 
 
-def testSaveWritesTheDataInTheFile(path, capsys):
-    session = Session(path)
+def testSaveSendsTheText(session):
+    assert (session.nodeLabel, session.inputs, session.data) == ("Node", {"image": "/a.png"}, "")
     save(session, [1])
-    assert (capsys.readouterr().out, session.isSaving) == ("saved\n", True)
-    content = json.loads(path.read_text())
-    assert (content["data"], content["inputs"]) == ("[1]", {"image": "/a.png"})
-    session.receive("ok")
+    assert session.sent == [("save", {"reload": False}, b"[1]")] and session.isSaving
+    receive(session, "saved")
     assert (session.isSaving, session.saveError, session.data) == (False, "", "[1]")
 
 
-def testWorkIsComparedWithTheOneInTheNode(path):
-    session = Session(path)
+def testWorkIsComparedWithTheOneInTheNode(session):
     unsaved = [session.isUnsaved]
     session.startWork((1,), json.dumps)  # A new node does not have it.
     unsaved.append(session.isUnsaved)
     save(session, (1,))
     session.setWork((2,))  # A change before the answer.
-    session.receive("ok")
+    receive(session, "saved")
     unsaved.append(session.isUnsaved)
     session.setWork((1,))
     unsaved.append(session.isUnsaved)
     assert unsaved == [False, True, True, False]
 
 
-def testWorkOfTheNodeIsSavedAtTheStart(path):
-    path.write_text(json.dumps({"data": "[1]"}))
-    session = Session(path)
+def testWorkOfTheNodeIsSavedAtTheStart(app):
+    session = openSession("[1]")
     session.startWork((1,), json.dumps)
     assert not session.isUnsaved
     session.setWork((2,))
     assert session.isUnsaved
 
 
-def testWorkIsOnlyTurnedIntoTextByASave(path):
+def testWorkIsOnlyTurnedIntoTextByASave(session):
     texts = []
-    session = Session(path)
     session.startWork(1, lambda work: texts.append(work) or "1")
     session.setWork(2)
     assert session.isUnsaved and texts == []
@@ -87,111 +60,131 @@ def testWorkIsOnlyTurnedIntoTextByASave(path):
     assert texts == [2]
 
 
-def testSecondSaveIsIgnoredDuringTheFirst(path, capsys):
-    session = Session(path)
+def testSecondSaveIsIgnoredDuringTheFirst(session):
     save(session, [1])
     save(session, [2])
-    assert json.loads(path.read_text())["data"] == "[1]"
-    session.receive("ok")
+    receive(session, "saved")
     assert session.isUnsaved
     save(session, [2])
-    assert json.loads(path.read_text())["data"] == "[2]"
-    assert capsys.readouterr().out == "saved\nsaved\n"
+    assert [data for _, _, data in session.sent] == [b"[1]", b"[2]"]
 
 
-def testSaveWorksAfterAFailedOne(path):
-    session = Session(path)
-    path.write_text("")  # What a full disk can leave.
-    save(session, [1])
-    assert json.loads(path.read_text())["nodeLabel"] == "Node"
-
-
-def testChangedNodeAsksForAReload(path, capsys):
-    session = Session(path)
-    session.receive("changed")
+def testChangedNodeAsksForAReload(session):
+    receive(session, "state", state="changed")
     save(session)
     session.reload()
-    session.receive("refused: The node is computing.")
-    session.receive("same")
+    receive(session, "refused", reason="The node is computing.")
+    assert session.saveError == "The node is computing." and not session.isSaving
+    receive(session, "state", state="same")
     save(session)
-    assert capsys.readouterr().out == "savedForReload\nreload\nsaved\n"
+    assert session.sent == [("save", {"reload": True}, b"null"), ("reload", {}, b""),
+                            ("save", {"reload": False}, b"null")]
 
 
-def testFailedSaveSaysWhy(path):
-    session = Session(path)
-    path.unlink()
-    path.mkdir()  # Nothing can be written there.
-    save(session)
-    assert session.saveError and not session.isSaving
+@pytest.mark.parametrize("toText, error", [
+    (json.dumps, "JSON"),  # It has no sets.
+    (lambda work: work, "AttributeError"),  # It is not a text.
+    (lambda work: {}["missing"], "KeyError")])
+def testWorkWithoutATextEndsTheSave(session, toText, error):
+    session.startWork({1, 2}, toText)
+    save(session, {1, 2})
+    assert error in session.saveError and not session.isSaving and session.isUnsaved
+    assert session.sent == []
 
 
-def testWorkWithoutATextEndsTheSave(path, capsys):
-    session = Session(path)
-    save(session, {1, 2})  # JSON has no sets.
-    assert "JSON" in session.saveError and not session.isSaving
-    assert capsys.readouterr().out == ""
-
-
-def testErrorWithoutAMessageEndsTheSave(path, capsys):
+def testErrorWithoutAMessageEndsTheSave(session):
     def fail(work):
         raise MemoryError
 
-    session = Session(path)
     session.startWork([1], fail)
     save(session, [2])
-    assert session.saveError == "MemoryError: " and session.isUnsaved
-    assert capsys.readouterr().out == ""
+    assert session.saveError == "MemoryError: " and session.sent == []
 
 
-def testWorkIsTurnedIntoTextInAThread(path):
+def testNewFilesAreSentOnceAndBeforeTheText(session):
+    session.startWork(b"", lambda work: json.dumps(session.writeData("masks", work, ".png")))
+    for work in (b"red", b"blue", b"red"):  # Like an undo of the second stroke.
+        save(session, work)
+        receive(session, "saved")
+    assert [(kind, data) for kind, _, data in session.sent if kind == "file"] == [
+        ("file", b"red"), ("file", b"blue")]
+    assert [kind for kind, _, _ in session.sent] == ["file", "save", "file", "save", "save"]
+    name = session.sent[0][1]["name"]
+    assert name.startswith("masks/") and name.endswith(".png")
+    assert json.loads(session.data) == name and session.readData(name) == b"red"
+
+
+def testFilesOfTheNodeAreReadAndNotSentAgain(session):
+    session.startWork(b"", lambda work: json.dumps(session.writeData("masks", work, ".png")))
+    save(session, b"red")
+    name = session.sent[0][1]["name"]
+    again = openSession(json.dumps(name), dataNames=["masks"])
+    receive(again, "file", b"red", name=name)
+    assert again.readData(name) == b"red"
+    again.startWork(b"", lambda work: json.dumps(again.writeData("masks", work, ".png")))
+    save(again, b"red")
+    assert [kind for kind, _, _ in again.sent] == ["save"]
+
+
+def testMissingFileSaysWhy(session):
+    with pytest.raises(FileNotFoundError, match="'Node' does not have the file 'masks/a.png'"):
+        session.readData("masks/a.png")
+
+
+def testFileOfAFailedSaveIsSentByTheNextOne(session):
+    def fail(work):
+        session.writeData("masks", work, ".png")
+        raise ValueError
+
+    session.startWork(b"", fail)
+    save(session, b"red")
+    assert session.sent == []
+    session.startWork(b"", lambda work: json.dumps(session.writeData("masks", work, ".png")))
+    save(session, b"red")
+    assert [kind for kind, _, _ in session.sent] == ["file", "save"]
+
+
+def testFileForAnUnknownAttributeSaysWhy(session):
+    session.startWork(b"", lambda work: session.writeData("images", work, ".png"))
+    save(session, b"red")
+    assert "dataNames" in session.saveError
+
+
+def testWorkIsTurnedIntoTextInAThread(session):
     threads = []
-    session = Session(path)
     session.startWork(1, lambda work: threads.append(threading.current_thread()) or "1")
     save(session, 2)
     assert threads != [threading.current_thread()]
 
 
-def testNodeChangedDuringASaveDoesNotReload(path, capsys):
-    session = Session(path)
+def testNodeChangedDuringASaveDoesNotReload(session):
     session.save()
-    session.receive("changed")  # The user has not accepted to reload.
+    receive(session, "state", state="changed")  # The user has not accepted to reload.
     waitForEnd(session._task)
-    assert capsys.readouterr().out == "saved\n"
+    assert session.sent == [("save", {"reload": False}, b"null")]
 
 
-def testMeshroomClosedDuringASaveSaysWhy(path, capsys):
-    session = Session(path)
+def testMeshroomClosedDuringASaveSaysWhy(session):
     session.startWork([1], json.dumps)
     session.save()
-    session.receive("refused: Meshroom is closed.")
+    session._onClosed()
     waitForEnd(session._task)
-    assert "closed" in session.saveError and capsys.readouterr().out == ""
+    assert "closed" in session.saveError and session.sent == []
 
 
-def testSaveAfterMeshroomIsClosedSaysWhy(path, monkeypatch, capsys):
-    session = Session(path)
-    with open(os.devnull) as closedInput:
-        monkeypatch.setattr(sys, "stdin", closedInput)
-        session._readMessages()
-    assert "closed" in session.saveError
+def testSaveAfterMeshroomIsClosedSaysWhy(session):
+    session._channel.isOpen = False
     session.save()
-    assert "not connected" in session.saveError and not session.isSaving
-    assert capsys.readouterr().out == ""  # Writing to a closed Meshroom would be an error.
+    assert "not connected" in session.saveError and not session.isSaving and session.sent == []
 
 
-def testSessionWorksWithoutMeshroom(capsys):
+def testSessionWorksWithoutMeshroom(app):
     session = Session()
-    session.listen()
     session.save()
-    assert (session.inputs, session.data, capsys.readouterr().out) == ({}, "", "")
+    assert (session.inputs, session.data) == ({}, "")
     assert "not connected" in session.saveError
 
 
-def testMessagesCrossTheProcesses(path):
-    folder = Path(__file__).parents[2]
-    process = subprocess.Popen([sys.executable, "-c", EDITOR, path], cwd=folder, text=True,
-                               stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-    assert process.stdout.readline() == "saved\n"
-    output, _ = process.communicate("ok\nchanged\nsame\nshow\n", timeout=20)
-    assert output == "node has [1]\nnode is changed\nnode is same\n"
-    assert process.returncode == 0
+def testEditorThatCannotConnectSaysWhy(app):
+    with pytest.raises(OSError, match="did not send the node"):
+        Session("missingServer")

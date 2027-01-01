@@ -13,3 +13,70 @@
   width: 100%;
   max-width: 720px;
 }
+
+/* The interactive drawing of sessionDrawing.js. */
+session-drawing {
+  display: block;
+  margin: 1em 0;
+}
+
+.session-boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: .6rem;
+}
+
+.session-boxes section {
+  padding: .6rem;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 8px;
+  font-size: .7rem;
+}
+
+.session-boxes section.changed {
+  border-color: var(--md-accent-fg-color);
+  box-shadow: 0 0 0 1px var(--md-accent-fg-color);
+}
+
+.session-boxes :is(small, code) {
+  display: block;
+}
+
+.session-boxes small {
+  margin-top: .5rem;
+}
+
+.session-boxes code {
+  white-space: pre-wrap;
+}
+
+.session-boxes [data-text="messages"] {
+  min-height: 7.5rem; /* So that the page does not move when a message appears. */
+}
+
+.session-boxes label {
+  display: block;
+  margin-top: .5rem;
+}
+
+.session-boxes input {
+  width: 100%;
+  accent-color: var(--md-accent-fg-color);
+}
+
+.session-boxes button {
+  padding: .2rem .6rem;
+  border: 1px solid var(--md-default-fg-color--light);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.session-boxes button:is(:hover, :focus-visible) {
+  border-color: var(--md-accent-fg-color);
+  color: var(--md-accent-fg-color);
+}
+
+.session-message {
+  min-height: 5.5em;
+  white-space: pre-line;
+}

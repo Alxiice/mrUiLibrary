@@ -9,6 +9,13 @@ flowchart LR
     editor -->|"save: new text"| node
 ```
 
+Try it with an editor that changes the brightness of an image. Click **Edit**, move the slider, then
+click **Save**. The boxes with a colored border are those that have just changed:
+
+<session-drawing></session-drawing>
+
+So the work is only in the editor until **Save** puts it in the node.
+
 ## Open the editor from a button
 
 The node needs a button, and a `JsonParam` if the editor saves something:
@@ -36,6 +43,7 @@ class Paint(desc.Node):
 | `module` | Python module to run, as in `python -m paintLib.editor` |
 | `inputNames` | Attributes that the editor reads. Lists work, groups do not |
 | `savedAttribute` | The `JsonParam` that keeps the work. Without it, the editor cannot save |
+| `dataNames` | Attributes that keep the [images and files](files.md) of the editor |
 
 A second click brings the window forward. It does not open another one.
 
@@ -46,9 +54,11 @@ A second click brings the window forward. It does not open another one.
 
 ## Read the node
 
-The editor receives a session file as its first argument. Give it to a `Session`:
+Meshroom gives the name of its server as the first argument. Give it to a `Session`, which connects
+and receives the node. The Qt application must already exist:
 
 ```python
+app = QGuiApplication(sys.argv)
 session = Session(*sys.argv[1:])
 
 session.nodeLabel        # "Paint"
@@ -56,13 +66,12 @@ session.inputs["image"]  # Value of this input.
 session.data             # Saved text. Empty for a new node.
 ```
 
-Without a file, the session is empty and cannot save. This lets you run the editor alone.
+Without a name, the session is empty and cannot save. This lets you run the editor alone.
 
-Then let Meshroom talk to the window:
+Then let Meshroom bring the window forward:
 
 ```python
 session.shown.connect(lambda: bringForward(engine.rootObjects()[0]))
-session.listen()
 ```
 
 ## Save the work
@@ -96,12 +105,18 @@ UnsavedDialog {  // Asks before closing with unsaved changes.
 
 !!! note "The project is not saved yet"
 
-    The work is in the node, and the user must still save the project. Meshroom knows that it has
-    changed, but gets no undo step: the window has its own.
+    The work is in the node, and the user must still save the project.
 
-??? question "How much can I save?"
+!!! note "Undo in Meshroom"
 
-    A few megabytes of JSON. For images, such as painted masks, the library has nothing yet.
+    Each save is one undo step in Meshroom. Undoing it brings back the work of the previous save,
+    with its images. If the editor is open, its `BlockedDialog` opens, as for any
+    [change of the node](#when-the-node-changes). The steps inside the window stay in the window.
+
+!!! tip "Images and other large files"
+
+    The text should stay under a few megabytes. For painted images, see
+    [Save images and files](files.md).
 
 ## When the node changes
 
