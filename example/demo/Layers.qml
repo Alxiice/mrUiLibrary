@@ -41,6 +41,15 @@ EditorWindow {
             }
 
             BarButton {
+                id: historyButton
+                objectName: "historyButton"
+                icon.source: Theme.getIcon("history")
+                description: "History of the changes"
+                checkable: true
+                highlighted: checked
+            }
+
+            BarButton {
                 text: "Fit"
                 description: "Show the whole image"
                 shortcut: "F"
@@ -133,6 +142,18 @@ EditorWindow {
 
     SplitView {
         anchors.fill: parent
+
+        // It only exists while it is open, so that a long history does not slow down the changes.
+        Loader {
+            active: historyButton.checked
+            visible: active
+            SplitView.preferredWidth: 200
+            SplitView.minimumWidth: 120
+            sourceComponent: HistoryPanel {
+                objectName: "historyPanel"
+                undoStack: root.backend.undoStack
+            }
+        }
 
         ImageView {
             id: view
