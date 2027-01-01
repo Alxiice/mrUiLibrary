@@ -456,6 +456,33 @@ EditorWindow {
             }
 
             Example {
+                name: "HistoryPanel"
+                description: "List of the undo steps. A click goes to any of them, and the undone "
+                    + "steps are dimmed. The Layers demo has a real one."
+
+                HistoryPanel {
+                    width: 220
+                    height: 164
+                    undoStack: fakeStack
+                }
+
+                QtObject {
+                    id: fakeStack
+
+                    readonly property var stepNames: [
+                        "Open the editor", "Rust: add", "Rust: color", "Rust: move up",
+                        "Paint: delete"
+                    ]
+                    property int currentStep: 3
+
+                    function setIndex(index: int) {
+                        currentStep = index
+                        root.lastAction = `HistoryPanel: ${stepNames[index]}`
+                    }
+                }
+            }
+
+            Example {
                 name: "ImageView"
                 description: "View of an image. The wheel zooms, and the middle button pans. It "
                     + "tells the pixel under the mouse."
@@ -796,8 +823,8 @@ EditorWindow {
                 BarGroup {
                     Repeater {
                         model: ["bookmark", "delete", "down", "error", "fullScreen", "hidden",
-                                "image", "info", "minus", "plus", "redo", "save", "select", "undo",
-                                "up", "visible", "warning"]
+                                "history", "image", "info", "minus", "plus", "redo", "save",
+                                "select", "undo", "up", "visible", "warning"]
 
                         BarButton {
                             required property string modelData

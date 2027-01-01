@@ -9,6 +9,7 @@ BlockedDialog 1.0 BlockedDialog.qml
 ColorField 1.0 ColorField.qml
 EditorWindow 1.0 EditorWindow.qml
 ErrorDialog 1.0 ErrorDialog.qml
+HistoryPanel 1.0 HistoryPanel.qml
 ImageView 1.0 ImageView.qml
 LevelControl 1.0 LevelControl.qml
 LoadingCover 1.0 LoadingCover.qml
