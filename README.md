@@ -1,5 +1,12 @@
 # mrUiLibrary
 
+[![Documentation](https://img.shields.io/github/actions/workflow/status/Alxiice/mrUiLibrary/documentation.yml?branch=main&label=documentation)](https://alxiice.github.io/mrUiLibrary/)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Alxiice/mrUiLibrary/tests.yml?branch=main&label=tests)](https://github.com/Alxiice/mrUiLibrary/actions/workflows/tests.yml)
+[![Coverage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FAlxiice%2FmrUiLibrary%2Fbadges%2Fbadges.json&query=%24.coverage&label=coverage&color=7d8bff)](https://github.com/Alxiice/mrUiLibrary/actions/workflows/tests.yml)
+[![Lint](https://img.shields.io/github/actions/workflow/status/Alxiice/mrUiLibrary/lint.yml?branch=main&label=lint)](https://github.com/Alxiice/mrUiLibrary/actions/workflows/lint.yml)
+[![Meshroom](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FAlxiice%2FmrUiLibrary%2Fbadges%2Fbadges.json&query=%24.meshroom&label=Meshroom&color=7d8bff)](https://github.com/alicevision/Meshroom/releases)
+[![Qt](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FAlxiice%2FmrUiLibrary%2Fbadges%2Fbadges.json&query=%24.qt&label=Qt&color=7d8bff)](https://doc.qt.io/qtforpython-6/)
+
 Tools and components to build the windows of [Meshroom](https://github.com/alicevision/Meshroom)
 plugins, in QML and Python.
 
