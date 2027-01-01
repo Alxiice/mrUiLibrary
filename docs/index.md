@@ -7,7 +7,7 @@ hide:
 
 <div class="home-banner" markdown>
 
-# mrUiLibrary
+# ![mrUiLibrary](images/bannerAnimated.svg){ .off-glb }
 
 **Tools and components to build the windows of
 [Meshroom](https://github.com/alicevision/Meshroom) plugins, in QML and Python.**

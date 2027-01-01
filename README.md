@@ -1,4 +1,4 @@
-# mrUiLibrary
+# ![mrUiLibrary](docs/images/bannerAnimated.svg)
 
 [![Documentation](https://img.shields.io/github/actions/workflow/status/Alxiice/mrUiLibrary/documentation.yml?branch=main&label=documentation)](https://alxiice.github.io/mrUiLibrary/)
 [![Tests](https://img.shields.io/github/actions/workflow/status/Alxiice/mrUiLibrary/tests.yml?branch=main&label=tests)](https://github.com/Alxiice/mrUiLibrary/actions/workflows/tests.yml)
