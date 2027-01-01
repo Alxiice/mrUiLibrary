@@ -12,7 +12,7 @@ from test_backgroundTask import waitForEnd
 @pytest.fixture
 def session(app):
     """The session of an editor that is open on a new node."""
-    return openSession(inputs={"image": "/a.png"})
+    return openSession(inputs={"image": "/a.png"}, dataNames=["masks"])
 
 
 def save(session, work=None):
@@ -99,6 +99,55 @@ def testErrorWithoutAMessageEndsTheSave(session):
     session.startWork([1], fail)
     save(session, [2])
     assert session.saveError == "MemoryError: " and session.sent == []
+
+
+def testNewFilesAreSentOnceAndBeforeTheText(session):
+    session.startWork(b"", lambda work: json.dumps(session.writeData("masks", work, ".png")))
+    for work in (b"red", b"blue", b"red"):  # Like an undo of the second stroke.
+        save(session, work)
+        receive(session, "saved")
+    assert [(kind, data) for kind, _, data in session.sent if kind == "file"] == [
+        ("file", b"red"), ("file", b"blue")]
+    assert [kind for kind, _, _ in session.sent] == ["file", "save", "file", "save", "save"]
+    name = session.sent[0][1]["name"]
+    assert name.startswith("masks/") and name.endswith(".png")
+    assert json.loads(session.data) == name and session.readData(name) == b"red"
+
+
+def testFilesOfTheNodeAreReadAndNotSentAgain(session):
+    session.startWork(b"", lambda work: json.dumps(session.writeData("masks", work, ".png")))
+    save(session, b"red")
+    name = session.sent[0][1]["name"]
+    again = openSession(json.dumps(name), dataNames=["masks"])
+    receive(again, "file", b"red", name=name)
+    assert again.readData(name) == b"red"
+    again.startWork(b"", lambda work: json.dumps(again.writeData("masks", work, ".png")))
+    save(again, b"red")
+    assert [kind for kind, _, _ in again.sent] == ["save"]
+
+
+def testMissingFileSaysWhy(session):
+    with pytest.raises(FileNotFoundError, match="'Node' does not have the file 'masks/a.png'"):
+        session.readData("masks/a.png")
+
+
+def testFileOfAFailedSaveIsSentByTheNextOne(session):
+    def fail(work):
+        session.writeData("masks", work, ".png")
+        raise ValueError
+
+    session.startWork(b"", fail)
+    save(session, b"red")
+    assert session.sent == []
+    session.startWork(b"", lambda work: json.dumps(session.writeData("masks", work, ".png")))
+    save(session, b"red")
+    assert [kind for kind, _, _ in session.sent] == ["file", "save"]
+
+
+def testFileForAnUnknownAttributeSaysWhy(session):
+    session.startWork(b"", lambda work: session.writeData("images", work, ".png"))
+    save(session, b"red")
+    assert "dataNames" in session.saveError
 
 
 def testWorkIsTurnedIntoTextInAThread(session):

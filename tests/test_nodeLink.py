@@ -372,7 +372,7 @@ def testEditorThatCannotStartIsForgotten(editor, monkeypatch):
     assert errors and launcher._editors == []
 
 
-# An editor without a window. It adds its work to the text of the node, and prints during the save.
+# An editor without a window. It adds a file to those of the node, and prints during the save.
 EDITOR = """
 import json
 import sys
@@ -380,14 +380,15 @@ from PySide6.QtCore import QCoreApplication
 from mrUiLibrary import Session
 app = QCoreApplication([])
 session = Session(sys.argv[1])
+old = json.loads(session.data)
 
 def toText(work):
     print("no end of line", end="")
-    return json.dumps([json.loads(session.data), work])
+    return json.dumps([*old, session.writeData("masks", session.readData(old[0]) * 2, ".png")])
 
 session.saved.connect(lambda: print("node has", session.data))
 session.shown.connect(app.quit)
-session.startWork("new", toText)
+session.startWork(1, toText)
 session.save()
 app.exec()
 """
@@ -399,12 +400,18 @@ def testEditorReadsAndSavesInAnotherProcess(editor, monkeypatch, caplog):
     provider = editor.node.nodeDesc.provider
     monkeypatch.setattr(provider, "runtimeEnv",
                         {**os.environ, "PYTHONPATH": str(Path(__file__).parents[2])})
+    mask = bytes(range(256)) * 10000
+    editor.node.attribute("data").value = '["masks/a.png"]'
+    editor.node.attribute("masks").value = json.dumps({"a.png": b64encode(mask).decode()})
     editor.channel = None
     editor.start = lambda program, arguments: QProcess.start(
         editor, sys.executable, ["-c", EDITOR, arguments[-1]])
     del editor.waitForStarted
     editor.launch()
     waitUntil(lambda: "node has" in caplog.text)
-    assert savedData(editor) == '["old", "new"]' and "no end of line" in caplog.text
+    first, second = json.loads(savedData(editor))
+    assert first == "masks/a.png" and readData(editor.node, first) == mask
+    assert readData(editor.node, second) == mask * 2
+    assert "no end of line" in caplog.text
     editor.bringForward()
     waitUntil(lambda: launcher._editors == [])  # The window has closed.

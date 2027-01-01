@@ -20,7 +20,7 @@ def openSession(data="", **values):
     session._channel = FakeChannel()
     session.sent = session._channel.sent
     receive(session, "node", data.encode(),
-            **{"label": "Node", "inputs": {}, **values})
+            **{"label": "Node", "inputs": {}, "dataNames": [], **values})
     return session
 
 
