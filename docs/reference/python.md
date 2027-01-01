@@ -62,6 +62,8 @@ and cannot save. See
 | `nodeLabel` | Name to show in the title |
 | `inputs` | Value of each input, by name |
 | `data` | Text saved in the node. Empty for a new node |
+| `writeData(attributeName, content, extension)` | Keeps these bytes as a file for the node, and returns its name, such as `masks/3fa9c1….png`. See [Save images and files](../guides/files.md) |
+| `readData(name)` | Returns the bytes of this file |
 | `startWork(work, toText)` | Gives the first work, and the function that turns it into a JSON text |
 | `setWork(work)` | Gives the work after each change. It is fast |
 | `save()` | Sends the work to the node. Does nothing during another save |
@@ -118,7 +120,7 @@ The nodes import these from their own package, as `.nodeLink`.
 
 ### openEditor
 
-`openEditor(node, module, inputNames=(), savedAttribute=None)`, in `nodeLink.launcher`
+`openEditor(node, module, inputNames=(), savedAttribute=None, dataNames=())`, in `nodeLink.launcher`
 
 Opens the editor of a node, or brings it forward. See
 [its arguments](../guides/node.md#open-the-editor-from-a-button).
@@ -129,3 +131,16 @@ Opens the editor of a node, or brings it forward. See
 
 Attribute for a JSON text that only an editor writes. It refuses a text that is not valid JSON. It
 has the arguments of the `StringParam` of Meshroom.
+
+### makeDataEmbedding
+
+`makeDataEmbedding(name)`, in `nodeLink.dataEmbedding`
+
+Returns the attribute that keeps the files of an editor in the node. Meshroom does not show it, and
+it does not make the node compute again. See [Save images and files](../guides/files.md).
+
+### readData
+
+`readData(node, name)`, in `nodeLink.dataEmbedding`
+
+Returns the bytes of a file of the node, from the name that is in its text.

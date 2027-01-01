@@ -43,6 +43,7 @@ class Paint(desc.Node):
 | `module` | Python module to run, as in `python -m paintLib.editor` |
 | `inputNames` | Attributes that the editor reads. Lists work, groups do not |
 | `savedAttribute` | The `JsonParam` that keeps the work. Without it, the editor cannot save |
+| `dataNames` | Attributes that keep the [images and files](files.md) of the editor |
 
 A second click brings the window forward. It does not open another one.
 
@@ -108,13 +109,14 @@ UnsavedDialog {  // Asks before closing with unsaved changes.
 
 !!! note "Undo in Meshroom"
 
-    Each save is one undo step in Meshroom. Undoing it brings back the work of the previous save.
-    If the editor is open, its `BlockedDialog` opens, as for any
+    Each save is one undo step in Meshroom. Undoing it brings back the work of the previous save,
+    with its images. If the editor is open, its `BlockedDialog` opens, as for any
     [change of the node](#when-the-node-changes). The steps inside the window stay in the window.
 
-??? question "How much can I save?"
+!!! tip "Images and other large files"
 
-    A few megabytes of JSON. For images, such as painted masks, the library has nothing yet.
+    The text should stay under a few megabytes. For painted images, see
+    [Save images and files](files.md).
 
 ## When the node changes
 

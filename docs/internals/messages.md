@@ -15,17 +15,18 @@ both sides.
 A message is a line of JSON, then its data, if it has some:
 
 ```
-{"kind": "save", "size": 19, "reload": false}
-{"brightness": 0.5}
+{"kind": "file", "size": 1024, "name": "masks/3fa9c1.png"}
+<1024 bytes>
 ```
 
 - `kind` says what the message is.
-- `size` says where the data ends. So the data can have any bytes.
+- `size` says where the data ends. So the data can be an image, with any bytes.
 - The other values depend on the kind.
 
 | From Meshroom | Values | Data | Meaning |
 |---|---|---|---|
-| `node` | `label`, `inputs` | The saved text | The node. The editor waits for it to open |
+| `file` | `name` | Its content | A file of the node |
+| `node` | `label`, `inputs`, `dataNames` | The saved text | The node. It comes after its files, and the editor can open |
 | `saved` | | | The node has the work |
 | `refused` | `reason` | | The save failed |
 | `state` | `state` | | `changed`: the name, an input or the saved text is different. `deleted`: the node is no longer in the scene. `same`: it is back as it was |
@@ -33,6 +34,7 @@ A message is a line of JSON, then its data, if it has some:
 
 | From the editor | Values | Data | Meaning |
 |---|---|---|---|
+| `file` | `name` | Its content | A new file, for the next save |
 | `save` | `reload` | The text | Put the work in the node. With `reload`, then start the editor again |
 | `reload` | | | Start the editor again, with the node as it is now |
 
@@ -50,10 +52,11 @@ sequenceDiagram
     participant L as Launcher
     participant N as Node
     W->>S: save()
-    Note over S: In a thread: turns the work<br>into a text
+    Note over S: In a thread: turns the work<br>into a text and files
+    S->>L: file, for each new file
     S->>L: save, with the text
     Note over L: Checks the node
-    L->>N: new text
+    L->>N: new text, with its files
     L->>S: saved
     S->>W: saved, isUnsaved is false
 ```
@@ -64,8 +67,8 @@ The launcher answers `refused` instead of `saved` if the node:
 - is computing
 - refuses the text, because it is not valid JSON
 
-A save is one undo step in Meshroom, with the text of the node before and after it. Undoing it is
-a [change of the node](#a-change-of-the-node) like any other.
+A save is one undo step in Meshroom, with the text and the files of the node before and after it.
+Undoing it is a [change of the node](#a-change-of-the-node) like any other.
 
 ## A change of the node
 
@@ -97,6 +100,21 @@ sequenceDiagram
 
 "Starting again" stops the process and runs the editor again. It connects, and receives the node as
 it is now.
+
+## The files of the node
+
+Each [file of the node](../guides/files.md) is sent only once:
+
+1. When the editor connects, it receives the files that the node has.
+2. Before a save, it sends the new ones.
+3. The launcher keeps them all while the editor is open. It puts in the node those that the new
+   text names, together with this text.
+
+So undoing a stroke then saving works, without sending its file again. In the node, the older files
+are removed.
+
+The undo steps of Meshroom keep the older files in memory. They share the files that did not change,
+so that a node with many images does not take the memory of all of them at each save.
 
 ## The end
 

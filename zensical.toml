@@ -19,6 +19,7 @@ nav = [
     { "Window and colors" = "guides/window.md" },
     { "Undo and redo" = "guides/undo.md" },
     { "Link with the node" = "guides/node.md" },
+    { "Save images and files" = "guides/files.md" },
     { "Work in the background" = "guides/background.md" },
     { "Recipes" = "guides/recipes.md" },
     { "Test your plugin" = "guides/testing.md" },
