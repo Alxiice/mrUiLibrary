@@ -11,7 +11,8 @@ def window(openQml):
                      "EditorWindow {\nid: root\n"
                      "property bool loading: false\nproperty bool allowed: true\n"
                      "Pane { width: 200; height: 200; padding: 0; enabled: root.allowed\n"
-                     "BarButton { text: 'in'; description: ''; shortcut: 'I'; onClicked: root.title += 'in ' }\n"
+                     "BarButton { text: 'in'; description: ''; shortcut: 'I'\n"
+                     "onClicked: root.title += 'in ' }\n"
                      "LoadingCover { running: root.loading; text: 'Loading' } }\n"
                      "BarButton { x: 200; text: 'out'; description: ''; shortcut: 'O'\n"
                      "onClicked: root.title += 'out ' } }")

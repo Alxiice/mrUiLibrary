@@ -384,8 +384,9 @@ def testKeyReleasedDuringADragDoesNotEndIt(setting):
     assert setting.title() == "~0,~-1,-1"  # The same as without the key.
 
 
-@pytest.mark.parametrize("order", ["value: big ? 150 : 0.5; from: big ? 10 : 0; to: big ? 200 : 1",
-                                   "from: big ? 10 : 0; to: big ? 200 : 1; value: big ? 150 : 0.5"])
+@pytest.mark.parametrize("order", [
+    "value: big ? 150 : 0.5; from: big ? 10 : 0; to: big ? 200 : 1",
+    "from: big ? 10 : 0; to: big ? 200 : 1; value: big ? 150 : 0.5"])
 def testSettingShowsItsValueWhenTheRangeChanges(openQml, order):
     window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\n"
                      "property bool big: false\n"

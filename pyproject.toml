@@ -9,7 +9,7 @@ authors = [{ name = "Alice Sonolet" }]
 dependencies = ["PySide6-Essentials>=6.10"]
 
 [dependency-groups]
-dev = ["pyright", "pytest"]
+dev = ["pyright", "pytest", "ruff"]
 
 [tool.uv]
 # Plugins use the library from its folder, so only the dependencies are installed.
@@ -17,6 +17,12 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 99
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]  # The style of PEP 8, without its names, and the probable mistakes.
 
 [tool.pyright]
 venvPath = "example"
