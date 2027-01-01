@@ -1,5 +1,8 @@
 # Add the library to a plugin
 
+This page is for those who write the code of a plugin. Its users install it without Git or uv: see
+[Publish your plugin](../guides/publishing.md).
+
 ## What you need
 
 - [Git](https://git-scm.com/).
