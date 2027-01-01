@@ -5,8 +5,8 @@ even `print`. Both sides use this file, and session.py lists the messages.
 
 A message is a line of JSON, then its data, which are bytes:
 
-    {"kind": "save", "size": 19, "reload": false}
-    {"brightness": 0.5}
+    {"kind": "file", "size": 1024, "name": "masks/3fa9c1.png"}
+    <1024 bytes>
 
 The size says where the data ends, so the data can contain anything.
 """

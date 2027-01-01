@@ -3,15 +3,17 @@ import json
 import logging
 import os
 import sys
+from base64 import b64encode
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import QProcess
-from PySide6.QtGui import QUndoStack
+from PySide6.QtGui import QUndoCommand, QUndoStack
 
 from fakeChannel import FakeChannel, receive
-from mrUiLibrary.nodeLink import launcher
+from mrUiLibrary.nodeLink import dataEmbedding, launcher
+from mrUiLibrary.nodeLink.dataEmbedding import readData
 from mrUiLibrary.nodeLink.launcher import Editor
 from test_backgroundTask import waitUntil
 
@@ -28,7 +30,8 @@ class FakeAttribute:
 
     @value.setter
     def value(self, value):
-        json.loads(value)
+        if value:
+            json.loads(value)
         self._value = value
 
 
@@ -45,6 +48,21 @@ class FakePath:
         return self.value.replace("${ASSETS}", "/assets")
 
 
+class ResetCommand(QUndoCommand):
+    """Reset of an attribute in Meshroom."""
+
+    def __init__(self, attribute):
+        super().__init__()
+        self.attribute = attribute
+        self.before = attribute.value
+
+    def redo(self):
+        self.attribute._value = ""
+
+    def undo(self):
+        self.attribute._value = self.before
+
+
 class FakeNode:
     """Node with an input and the data of an editor."""
 
@@ -56,7 +74,8 @@ class FakeNode:
         self.graph = graph
         self.name = "Node_1"
         self.attribute = {"image": FakePath("/a.png"),
-                          "data": FakeAttribute('"old"')}.get
+                          "data": FakeAttribute('"old"'),
+                          "masks": SimpleNamespace(value="")}.get
 
     def getName(self):
         return self.name
@@ -70,7 +89,7 @@ def editor(app, monkeypatch):
     nodes["Node_1"] = FakeNode(graph)
     scene = SimpleNamespace(graph=graph, undoStack=QUndoStack())
     monkeypatch.setattr(app, "activeProject", scene, raising=False)
-    editor = Editor(nodes["Node_1"], "plugin.editor", ["image"], "data")
+    editor = Editor(nodes["Node_1"], "plugin.editor", ["image"], "data", ["masks"])
     editor.start = lambda program, arguments: None
     editor.waitForStarted = lambda: True
     editor.launch()
@@ -159,6 +178,84 @@ def testListIsReadAndItsChangeBlocks(editor):
     image.value.append(FakePath("/b.png"))
     editor._checkNode()
     assert editor.sent == [state("changed")]
+
+
+def saveMask(editor, name, reload=False):
+    """Save a file and its name in the node, like an editor. The content is the name."""
+    receive(editor, "file", name.encode(), name=f"masks/{name}")
+    save(editor, json.dumps({"image": f"masks/{name}"}), reload)
+
+
+def getMasks(editor):
+    return list(json.loads(editor.node.attribute("masks").value or "{}"))
+
+
+def testNodeKeepsOnlyTheFilesOfItsText(editor):
+    saveMask(editor, "a.png")
+    assert getMasks(editor) == ["a.png"]
+    saveMask(editor, "b.png")
+    assert getMasks(editor) == ["b.png"] and readData(editor.node, "masks/b.png") == b"b.png"
+    with pytest.raises(FileNotFoundError, match="masks/a.png"):
+        readData(editor.node, "masks/a.png")
+    # The user undoes the second stroke in the editor, which does not send the file again.
+    save(editor, '{"image": "masks/a.png"}')
+    assert readData(editor.node, "masks/a.png") == b"a.png"
+    assert editor.sent == [SAVED] * 3
+
+
+def testUndoOfASaveBringsBackTheTextWithItsFile(app, editor):
+    undoStack = app.activeProject.undoStack
+    saveMask(editor, "a.png")
+    saveMask(editor, "b.png")
+    editor.sent.clear()
+    undoStack.undo()
+    assert savedData(editor) == '{"image": "masks/a.png"}' and getMasks(editor) == ["a.png"]
+    editor._checkNode()
+    assert editor.sent == [state("changed")]  # The editor does not show the work of the node.
+    undoStack.redo()
+    assert savedData(editor) == '{"image": "masks/b.png"}' and getMasks(editor) == ["b.png"]
+    editor._checkNode()
+    assert editor.sent == [state("changed"), state("same")]
+
+
+def testUndoOfAResetStillHasItsFile(app, editor):
+    undoStack = app.activeProject.undoStack
+    saveMask(editor, "a.png")
+    undoStack.push(ResetCommand(editor.node.attribute("data")))
+    save(editor, '{"image": "masks/a.png"}', reload=True)  # The user keeps the work.
+    editor.launch()
+    saveMask(editor, "b.png")
+    assert getMasks(editor) == ["b.png"]
+    for _ in range(3):  # The two saves, then the reset.
+        undoStack.undo()
+    assert savedData(editor) == '{"image": "masks/a.png"}'
+    assert readData(editor.node, "masks/a.png") == b"a.png"
+
+
+def testUndoStepsShareTheFilesThatDidNotChange(app, editor):
+    undoStack = app.activeProject.undoStack
+    saveMask(editor, "a.png")
+    receive(editor, "file", b"b.png", name="masks/b.png")
+    save(editor, '["masks/a.png", "masks/b.png"]')
+    (_, first), (_, second) = (undoStack.command(index)._after for index in range(2))
+    assert list(second) == ["masks/a.png", "masks/b.png"]
+    assert first["masks/a.png"] is second["masks/a.png"]
+
+
+def testFilesReadOneByOneAreParsedOnce(editor):
+    files = {f"{index}.png": b64encode(bytes([index])).decode() for index in range(3)}
+    editor.node.attribute("masks").value = json.dumps(files)
+    dataEmbedding._parseFiles.cache_clear()
+    contents = [readData(editor.node, f"masks/{index}.png") for index in range(3)]
+    assert contents == [b"\x00", b"\x01", b"\x02"]
+    assert dataEmbedding._parseFiles.cache_info().misses == 1
+
+
+def testRefusedSaveKeepsTheFilesOfTheNode(editor):
+    saveMask(editor, "a.png")
+    receive(editor, "file", b"b.png", name="masks/b.png")
+    save(editor, "{masks/b.png")
+    assert editor.sent[-1][0] == "refused" and getMasks(editor) == ["a.png"]
 
 
 def testVariablesOfAPathAreReplaced(editor):

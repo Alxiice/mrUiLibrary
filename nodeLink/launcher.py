@@ -6,6 +6,7 @@ messages between them are described in session.py, which is the other side of th
 import logging
 import shutil
 import sys
+from base64 import b64decode, b64encode
 from collections.abc import Sequence
 from typing import Any
 from uuid import uuid4
@@ -15,12 +16,15 @@ from PySide6.QtGui import QUndoCommand
 from PySide6.QtNetwork import QLocalServer
 
 from .channel import Channel
+from .dataEmbedding import readFiles, writeFiles
 
 _editors: list["Editor"] = []  # The open editors.
 
+_Work = tuple[str, dict[str, str]]  # The text of a node, and its files by name, in base64.
+
 
 def openEditor(node, module: str, inputNames: Sequence[str] = (),
-               savedAttribute: str | None = None) -> None:
+               savedAttribute: str | None = None, dataNames: Sequence[str] = ()) -> None:
     """Open an editor of a node, or bring it forward if it is already open.
 
     module: Python module of the plugin that opens the window, as in `python -m module`.
@@ -28,12 +32,13 @@ def openEditor(node, module: str, inputNames: Sequence[str] = (),
         can be lists, but not groups.
     savedAttribute: name of the attribute that keeps the data of the editor, a JsonParam. A window
         that saves nothing does not need it.
+    dataNames: names of the attributes that keep the files of the editor, from makeDataEmbedding.
     """
     for editor in _editors:
         if editor.module == module and editor.findNode() is node:
             editor.bringForward()
             return
-    editor = Editor(node, module, inputNames, savedAttribute)
+    editor = Editor(node, module, inputNames, savedAttribute, dataNames)
     _editors.append(editor)
     editor.launch()
 
@@ -57,26 +62,30 @@ def _readValue(attribute) -> Any:
 class _SaveCommand(QUndoCommand):
     """A save of an editor, which the user can undo in Meshroom.
 
-    before, after: the text of the node.
+    before, after: the text and the files of the node. They change together, so a text never names
+        a file that is missing.
     """
 
-    def __init__(self, node, savedAttribute: str | None, before: str, after: str) -> None:
+    def __init__(self, node, savedAttribute: str | None, dataNames: Sequence[str],
+                 before: _Work, after: _Work) -> None:
         super().__init__(f"Save the Editor of {node.getName()}")
         self._graph = node.graph
         self._nodeName: str = node.getName()  # An undone deletion makes another object.
         self._savedAttribute: str | None = savedAttribute
-        self._before: str = before
-        self._after: str = after
+        self._dataNames: Sequence[str] = dataNames
+        self._before: _Work = before
+        self._after: _Work = after
 
     def undo(self) -> None:
-        self._apply(self._before)
+        self._apply(*self._before)
 
     def redo(self) -> None:
         """Qt also calls this when the save is added to the undo stack."""
-        self._apply(self._after)
+        self._apply(*self._after)
 
-    def _apply(self, text: str) -> None:
+    def _apply(self, text: str, files: dict[str, str]) -> None:
         node = self._graph.node(self._nodeName)
+        writeFiles(node, self._dataNames, files)
         node.attribute(self._savedAttribute).value = text
 
 
@@ -88,19 +97,21 @@ class Editor(QProcess):
     """
 
     def __init__(self, node, module: str, inputNames: Sequence[str],
-                 savedAttribute: str | None) -> None:
+                 savedAttribute: str | None, dataNames: Sequence[str] = ()) -> None:
         super().__init__(QCoreApplication.instance())
         self.node = node
         self.graph = node.graph
         self.module: str = module
         self.inputNames: Sequence[str] = inputNames
         self.savedAttribute: str | None = savedAttribute
+        self.dataNames: Sequence[str] = dataNames
         # Name, inputs and data of the node that the editor shows.
         self.identity: dict[str, Any] = {}
         self.label: str = ""
         self.nodeState: str = "same"  # Or "changed" or "deleted", as the editor knows it.
         self.isReloading: bool = False
         self.errors: str = ""  # The end of what the editor wrote in its error output.
+        self.files: dict[str, str] = {}  # Those that the editor has, in base64.
         self.channel: Channel | None = None  # None until the editor is connected.
         self.server: QLocalServer = QLocalServer(self)
         self.server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)  # Not others.
@@ -131,6 +142,7 @@ class Editor(QProcess):
         self.nodeState = "same"
         self.errors = ""
         self.label = self.node.label
+        self.files = readFiles(self.node, self.dataNames)
         name = f"meshroomEditor_{uuid4().hex}"
         if not (self.server.isListening() or self.server.listen(name)):
             raise OSError(self.server.errorString())
@@ -201,16 +213,20 @@ class Editor(QProcess):
             self.channel.send(kind, **values)
 
     def _onConnected(self) -> None:
-        """Send the node to the editor that has just started."""
+        """Send the node to the editor that has just started. The text comes after its files."""
         self.channel = Channel(self.server.nextPendingConnection())
         self.channel.received.connect(self._receive)
+        for name, content in self.files.items():
+            self.channel.send("file", b64decode(content), name=name)
         self.channel.send("node", self.identity["data"].encode(), label=self.label,
-                           inputs=self.identity["inputs"])
+                           inputs=self.identity["inputs"], dataNames=list(self.dataNames))
         self.timer.start()
 
     def _receive(self, kind: str, values: dict[str, Any], data: bytes) -> None:
         """Apply a message of the editor."""
-        if kind == "save":
+        if kind == "file":
+            self.files[values["name"]] = sys.intern(b64encode(data).decode())
+        elif kind == "save":
             problem = self._save(data.decode(), canHaveChanged=values["reload"])
             if problem:
                 self._send("refused", reason=problem)
@@ -242,12 +258,16 @@ class Editor(QProcess):
             return "The node is computing."
         attribute = node.attribute(self.savedAttribute)
         if text != attribute.value:
-            before = attribute.value
+            before = (attribute.value, readFiles(node, self.dataNames))
+            # The node only keeps the files that its text names.
+            after = (text, {name: content for name, content in self.files.items()
+                            if name in text})
             try:
                 attribute.value = text  # Before the undo step, as the node can refuse it.
             except ValueError as error:
                 return str(error)
-            _getScene().undoStack.push(_SaveCommand(node, self.savedAttribute, before, text))
+            _getScene().undoStack.push(
+                _SaveCommand(node, self.savedAttribute, self.dataNames, before, after))
             self.identity["data"] = text
         return None
 
