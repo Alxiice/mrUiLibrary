@@ -11,6 +11,7 @@ from typing import Any
 from uuid import uuid4
 
 from PySide6.QtCore import QCoreApplication, QProcess, QProcessEnvironment, QTimer
+from PySide6.QtGui import QUndoCommand
 from PySide6.QtNetwork import QLocalServer
 
 from .channel import Channel
@@ -51,6 +52,32 @@ def _readValue(attribute) -> Any:
     if attribute.type == "ListAttribute":
         return [_readValue(item) for item in attribute.value]
     return attribute.evalValue if attribute.type == "File" else attribute.value
+
+
+class _SaveCommand(QUndoCommand):
+    """A save of an editor, which the user can undo in Meshroom.
+
+    before, after: the text of the node.
+    """
+
+    def __init__(self, node, savedAttribute: str | None, before: str, after: str) -> None:
+        super().__init__(f"Save the Editor of {node.getName()}")
+        self._graph = node.graph
+        self._nodeName: str = node.getName()  # An undone deletion makes another object.
+        self._savedAttribute: str | None = savedAttribute
+        self._before: str = before
+        self._after: str = after
+
+    def undo(self) -> None:
+        self._apply(self._before)
+
+    def redo(self) -> None:
+        """Qt also calls this when the save is added to the undo stack."""
+        self._apply(self._after)
+
+    def _apply(self, text: str) -> None:
+        node = self._graph.node(self._nodeName)
+        node.attribute(self._savedAttribute).value = text
 
 
 class Editor(QProcess):
@@ -215,14 +242,13 @@ class Editor(QProcess):
             return "The node is computing."
         attribute = node.attribute(self.savedAttribute)
         if text != attribute.value:
+            before = attribute.value
             try:
-                attribute.value = text
+                attribute.value = text  # Before the undo step, as the node can refuse it.
             except ValueError as error:
                 return str(error)
+            _getScene().undoStack.push(_SaveCommand(node, self.savedAttribute, before, text))
             self.identity["data"] = text
-            # The editor has its own history, so this adds no undo step in Meshroom.
-            # Meshroom must still know that the project has changed, to offer to save it.
-            _getScene().undoStack.resetClean()
         return None
 
     def _readOutput(self) -> None:

@@ -104,13 +104,24 @@ def testSavePutsTheTextInTheNodeWithoutBlocking(editor):
     assert editor.sent == [SAVED]
 
 
-def testSaveMarksTheProjectAsModifiedWithoutAnUndoStep(app, editor):
+def testSaveIsAnUndoStepOfTheProject(app, editor):
     undoStack = app.activeProject.undoStack
     save(editor)
-    assert not undoStack.isClean() and undoStack.count() == 0
+    assert not undoStack.isClean() and undoStack.count() == 1
     undoStack.setClean()  # Meshroom does this when it saves the project.
     save(editor)  # The text is the same.
     assert undoStack.isClean()
+    undoStack.undo()
+    assert savedData(editor) == '"old"' and not undoStack.isClean()
+
+
+def testUndoOfASaveFindsTheNodeAfterItsDeletion(app, editor):
+    save(editor)
+    node = FakeNode(editor.graph)
+    node.attribute("data").value = '"new"'
+    editor.graph.nodes["Node_1"] = node  # Undoing the deletion makes another object.
+    app.activeProject.undoStack.undo()
+    assert node.attribute("data").value == '"old"'
 
 
 def testSaveIsRefusedWhileTheNodeComputes(editor):
