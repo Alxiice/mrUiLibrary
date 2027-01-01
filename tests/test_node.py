@@ -8,7 +8,8 @@ import pytest
 from PySide6.QtGui import QUndoStack
 from PySide6.QtTest import QTest
 
-pytest.importorskip("meshroom.core")
+if "MESHROOM_INSTALL_DIR" not in os.environ:
+    pytest.skip("The code of Meshroom is needed.", allow_module_level=True)
 
 from meshroom.core.graph import Graph  # noqa: E402
 

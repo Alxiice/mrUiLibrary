@@ -87,7 +87,8 @@ def testMoveWithoutADragIsAnimated(window):
 def testSelectedRowStaysWhenTheRowsChange(openQml, model):
     window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\n"
                      "property int rowCount: 8\n"
-                     "ReorderList { objectName: 'list'; width: 100; height: 100; selectedIndex: 6\n"
+                     "ReorderList { objectName: 'list'; width: 100; height: 100\n"
+                     "selectedIndex: 6\n"
                      f"model: {model}; delegate: ReorderRow {{ objectName: `row${{index}}`\n"
                      "height: 20 } } }")
     window.grabWindow()

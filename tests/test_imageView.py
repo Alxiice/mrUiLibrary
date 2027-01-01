@@ -13,7 +13,8 @@ def window(openQml):
                      "function fit() { view.fit() }\n"
                      "title: `${view.zoom} ${view.offset.x},${view.offset.y} "
                      "${view.hovered ? [view.pixel.x, view.pixel.y] : 'outside'}`\n"
-                     "ImageView { id: view; objectName: 'view'; width: 400; height: 400; imageSize: '200x100'\n"
+                     "ImageView { id: view; objectName: 'view'; width: 400; height: 400\n"
+                     "imageSize: '200x100'\n"
                      "Rectangle { width: 20; height: 20\n"
                      "TapHandler { onTapped: root.clicks++ } } } }")
     window.grabWindow()  # Places the items.
@@ -107,7 +108,8 @@ def testClickOnAnItemTakesTheKeyboard(openQml):
 def testViewWaitsForAnImage(app, openQml):
     window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\n"
                      "title: view.zoom\n"
-                     "ImageView { id: view; objectName: 'view'; width: 400; height: 400; imageSize: '0x0' } }")
+                     "ImageView { id: view; objectName: 'view'; width: 400; height: 400\n"
+                     "imageSize: '0x0' } }")
     assert window.title() == "1"
     scroll(app, window, 1, 50, 50)  # Must not prevent the image from being fitted.
     window.findChild(QObject, "view").setProperty("imageSize", QSizeF(640, 100))

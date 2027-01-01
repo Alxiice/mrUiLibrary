@@ -3,8 +3,8 @@
 A session file holds the inputs of the node and the data of the editor. Standard input and output
 carry short messages, one per line:
 
-- editor to Meshroom: `saved` when the data is in the file, `reload` to start again with the node as
-  it is now, and `savedForReload` to do both.
+- editor to Meshroom: `saved` when the data is in the file, `reload` to start again with the node
+  as it is now, and `savedForReload` to do both.
 - Meshroom to editor: `ok` or `refused: reason` after a save, `show` to bring the window forward.
   `changed` when the name, an input or the saved data of the node changes, `deleted` when the node
   is no longer in the scene, and `same` when it is back as it was.

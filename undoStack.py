@@ -11,8 +11,8 @@ class UndoStack(QUndoStack):
     A state is any object that is never modified, like a tuple or a frozen dataclass. It should
     share what did not change with the state before it, to take less memory.
 
-    The states are compared with `==`, which NumPy arrays do not support. So a state holds them in a
-    dataclass with `eq=False`.
+    The states are compared with `==`, which NumPy arrays do not support. So a state holds them in
+    a dataclass with `eq=False`.
     """
 
     stateChanged = Signal()  # The window must show another state.
