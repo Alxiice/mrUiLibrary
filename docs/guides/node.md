@@ -104,8 +104,13 @@ UnsavedDialog {  // Asks before closing with unsaved changes.
 
 !!! note "The project is not saved yet"
 
-    The work is in the node, and the user must still save the project. Meshroom knows that it has
-    changed, but gets no undo step: the window has its own.
+    The work is in the node, and the user must still save the project.
+
+!!! note "Undo in Meshroom"
+
+    Each save is one undo step in Meshroom. Undoing it brings back the work of the previous save.
+    If the editor is open, its `BlockedDialog` opens, as for any
+    [change of the node](#when-the-node-changes). The steps inside the window stay in the window.
 
 ??? question "How much can I save?"
 

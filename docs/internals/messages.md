@@ -64,6 +64,9 @@ The launcher answers `refused` instead of `saved` if the node:
 - is computing
 - refuses the text, because it is not valid JSON
 
+A save is one undo step in Meshroom, with the text of the node before and after it. Undoing it is
+a [change of the node](#a-change-of-the-node) like any other.
+
 ## A change of the node
 
 The launcher reads the node twice per second, and compares it with what the editor received. No

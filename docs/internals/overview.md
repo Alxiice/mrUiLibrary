@@ -82,5 +82,5 @@ Plugins keep full control of their interface: they call the library, and it neve
 | The work is compared as an object, and only becomes a text at a save | Writing a large JSON at each change would freeze the window |
 | The two processes use a local socket, not the standard input and output | A `print` of the plugin cannot mix with the messages |
 | A message gives the size of its data | The data can have any bytes, so nothing goes through a temporary file |
-| The window has its own undo, not the one of Meshroom | Meshroom would keep a full copy of the work for each save |
+| The window has its own undo, and Meshroom only gets the saves | Each step would change the node, and Meshroom would keep a full copy of its text |
 | The keys of undo belong to the window, not to the buttons | They work without the buttons. Qt ignores a key that two items use |
