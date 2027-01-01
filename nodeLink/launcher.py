@@ -5,6 +5,7 @@ messages between them are described in session.py, which is the other side of th
 """
 import json
 import logging
+import shutil
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -89,7 +90,7 @@ class Editor(QProcess):
             self.showError(f"{type(error).__name__}: {error}")
             self._delete()  # Otherwise, the next click would only bring it forward.
             raise
-        self.start("python", ["-m", self.module, str(self.sessionPath)])
+        self.start(self._findPython(), ["-m", self.module, str(self.sessionPath)])
         if not self.waitForStarted():
             self.showError(self.errorString())
             self._delete()
@@ -114,6 +115,13 @@ class Editor(QProcess):
         # Windows would use another encoding, and break the accents of the errors.
         environment.insert("PYTHONIOENCODING", "utf-8")
         self.setProcessEnvironment(environment)
+
+    def _findPython(self) -> str:
+        """Return the Python of the plugin, or only its name if Qt must find it or report it."""
+        if sys.platform == "win32":
+            return "python"
+        # Here, Qt would look for it in the PATH of Meshroom, not in the one of the plugin.
+        return shutil.which("python", path=self.processEnvironment().value("PATH")) or "python"
 
     def findNode(self):
         """Return the node, or None if it is no longer in the scene.
