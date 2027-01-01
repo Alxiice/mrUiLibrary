@@ -1,5 +1,6 @@
 """Tests of the Meshroom side of the link, with a fake scene and without starting a process."""
 import json
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -227,6 +228,21 @@ def testEditorThatCannotReloadIsForgotten(editor, monkeypatch):
     with pytest.raises(OSError):
         editor._onFinished(0)
     assert errors and launcher._editors == []
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Qt finds Python itself on Windows.")
+def testEditorStartsWithThePythonOfThePlugin(editor, monkeypatch, tmp_path):
+    python = tmp_path / "python"
+    python.touch(mode=0o755)
+    provider = editor.node.nodeDesc.provider
+    monkeypatch.setattr(provider, "runtimeEnv", {"PATH": str(tmp_path)})
+    programs = []
+    editor.start = lambda program, arguments: programs.append(program)
+    editor.waitForStarted = lambda: True
+    editor.launch()
+    python.unlink()
+    editor.launch()  # Qt reports that it is missing.
+    assert programs == [str(python), "python"]
 
 
 def testEditorThatCannotStartIsForgotten(editor, monkeypatch):

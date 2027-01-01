@@ -10,6 +10,7 @@ dependencies = ["PySide6-Essentials>=6.10"]
 
 [dependency-groups]
 dev = ["coverage", "pyright", "pytest", "ruff"]
+docs = ["zensical~=0.1.8"]
 
 [tool.uv]
 # Plugins use the library from its folder, so only the dependencies are installed.
@@ -32,6 +33,6 @@ select = ["E", "F", "W"]  # The style of PEP 8, without its names, and the proba
 [tool.pyright]
 venvPath = "example"
 venv = "venv"
-exclude = ["example", "tests"]
+exclude = ["example", "tests", "tools"]
 reportUnusedImport = true
 reportUnusedVariable = true

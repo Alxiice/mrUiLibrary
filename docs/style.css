@@ -1,0 +1,15 @@
+/* The pictures of the windows are dark: a border separates them from the dark theme. */
+.md-typeset img[src*="images/"]:not([src$=".svg"]) {
+  border: 1px solid #55585c;
+  border-radius: 8px;
+}
+
+/* The home page. */
+.home-banner {
+  text-align: center;
+}
+
+.home-banner img {
+  width: 100%;
+  max-width: 720px;
+}

@@ -28,7 +28,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv venv --python 3.11 example/venv
       - run: uv pip install --python example/venv -r pyproject.toml --group dev
-      - run: echo "$PWD/example/venv/bin" >> "$GITHUB_PATH"  # The editors need it.
+      - run: echo "$PWD/example/venv/bin" >> "$GITHUB_PATH"
 
       - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1  # Needed by Qt.
       - uses: actions/cache@v6
