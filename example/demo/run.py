@@ -15,7 +15,7 @@ def runDemo(mainFile: str,
             makeProperties: Callable[[Session], dict[str, Any]] = lambda session: {}) -> int | str:
     """Open the window of a QML file until the user closes it. Return the error, if any.
 
-    Meshroom gives a session file to the command. Without it, the demo works alone.
+    Meshroom gives the name of its server to the command. Without it, the demo works alone.
     makeProperties: function that returns the properties of the window, from the session.
     """
     app = QGuiApplication(sys.argv)
@@ -26,5 +26,4 @@ def runDemo(mainFile: str,
         return str(error)
     engine = openWindow(DEMO_FOLDER / mainFile, nodeLabel=session.nodeLabel, **properties)
     session.shown.connect(lambda: bringForward(engine.rootObjects()[0]))
-    session.listen()
     return app.exec()

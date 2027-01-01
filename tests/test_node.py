@@ -13,6 +13,8 @@ if "MESHROOM_INSTALL_DIR" not in os.environ:
 
 from meshroom.core.graph import Graph  # noqa: E402
 
+from test_backgroundTask import waitUntil  # noqa: E402
+
 
 @pytest.fixture(scope="module")
 def plugin():
@@ -72,18 +74,18 @@ def testEditorReloadsWithTheChangedNode(app, node):
     errors = []
     editor.showError = errors.append
     try:
-        editor.sessionPath.write_text(json.dumps({"data": "[]"}))
-        assert editor._save() is None
+        waitUntil(lambda: editor.channel is not None)
+        assert editor._save("[]") is None
         editor._checkNode()  # The saved data is not an input.
         assert editor.nodeState == "same"
         node.background.value = "#ffffff"
-        assert editor._save() == "The node has changed."
+        assert editor._save("[1]") == "The node has changed."
         first = editor.processId()
         editor._reload()
         QTest.qWait(3000)  # A demo with an error would stop.
         assert editor.processId() not in (0, first)
-        content = json.loads(editor.sessionPath.read_text("utf-8"))
-        assert (content["inputs"], content["data"]) == ({"background": "#ffffff"}, "[]")
+        assert (editor.identity["inputs"], editor.identity["data"]) == (
+            {"background": "#ffffff"}, "[]")
         assert editor.state().name == "Running" and errors == []
     finally:
         editor.kill()
@@ -96,5 +98,5 @@ def testInvalidLayersAreReported(app, node):
     editor = findEditors(app)[-1]
     messages = []
     editor.showError = messages.append
-    assert editor.waitForFinished(20000)
+    waitUntil(lambda: messages)
     assert "Invalid layers" in messages[0]
