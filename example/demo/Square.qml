@@ -90,7 +90,7 @@ EditorWindow {
                     required property var modelData
 
                     objectName: `${modelData.name}Tool`
-                    icon.source: Theme.icon(modelData.icon)
+                    icon.source: Theme.getIcon(modelData.icon)
                     description: modelData.description
                     shortcut: modelData.shortcut
                     highlighted: root.tool === modelData.name
@@ -106,7 +106,7 @@ EditorWindow {
 
             BarButton {
                 objectName: "fullScreenButton"
-                icon.source: Theme.icon("fullScreen")
+                icon.source: Theme.getIcon("fullScreen")
                 description: "Full screen (F11)"
                 highlighted: root.visibility === Window.FullScreen
                 onClicked: root.toggleFullScreen()

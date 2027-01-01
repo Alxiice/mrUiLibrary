@@ -16,20 +16,21 @@ from PySide6.QtCore import QCoreApplication, QProcess, QProcessEnvironment, QTim
 _editors: list["Editor"] = []  # The open editors.
 
 
-def openEditor(node, module: str, inputs: Sequence[str] = (), saved: str | None = None) -> None:
+def openEditor(node, module: str, inputNames: Sequence[str] = (),
+               savedAttribute: str | None = None) -> None:
     """Open an editor of a node, or bring it forward if it is already open.
 
     module: Python module of the plugin that opens the window, as in `python -m module`.
-    inputs: names of the attributes that the editor reads. It reloads when they change. They can be
-        lists, but not groups.
-    saved: name of the attribute that keeps the data of the editor, a JsonParam. A window that
-        saves nothing does not need it.
+    inputNames: names of the attributes that the editor reads. It reloads when they change. They
+        can be lists, but not groups.
+    savedAttribute: name of the attribute that keeps the data of the editor, a JsonParam. A window
+        that saves nothing does not need it.
     """
     for editor in _editors:
         if editor.module == module and editor.findNode() is node:
             editor.bringForward()
             return
-    editor = Editor(node, module, inputs, saved)
+    editor = Editor(node, module, inputNames, savedAttribute)
     _editors.append(editor)
     editor.launch()
 
@@ -54,13 +55,14 @@ class Editor(QProcess):
     data. When one of them changes, the editor asks what to do with the work, then reloads.
     """
 
-    def __init__(self, node, module: str, inputs: Sequence[str], saved: str | None) -> None:
+    def __init__(self, node, module: str, inputNames: Sequence[str],
+                 savedAttribute: str | None) -> None:
         super().__init__(QCoreApplication.instance())
         self.node = node
         self.graph = node.graph
         self.module: str = module
-        self.inputNames: Sequence[str] = inputs
-        self.saved: str | None = saved
+        self.inputNames: Sequence[str] = inputNames
+        self.savedAttribute: str | None = savedAttribute
         # Name, inputs and data of the node that the editor shows.
         self.identity: dict[str, Any] = {}
         self.nodeState: str = "same"  # Or "changed" or "deleted", as the editor knows it.
@@ -131,7 +133,7 @@ class Editor(QProcess):
         """
         return {"name": node.getName(),
                 "inputs": {name: _readValue(node.attribute(name)) for name in self.inputNames},
-                "data": node.attribute(self.saved).value if self.saved else ""}
+                "data": node.attribute(self.savedAttribute).value if self.savedAttribute else ""}
 
     def _checkNode(self) -> None:
         """Tell the editor when its node changes, is deleted, or is the same again."""
@@ -182,7 +184,7 @@ class Editor(QProcess):
         if node.locked:
             return "The node is computing."
         data = json.loads(self.sessionPath.read_text("utf-8"))["data"]
-        attribute = node.attribute(self.saved)
+        attribute = node.attribute(self.savedAttribute)
         if data != attribute.value:
             try:
                 attribute.value = data

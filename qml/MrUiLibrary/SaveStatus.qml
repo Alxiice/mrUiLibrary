@@ -6,13 +6,13 @@ import QtQuick.Controls
 
 Label {
     required property var session
-    required property bool unsaved
+    required property bool isUnsaved
 
     text: {
         if (session.isSaving)
             return "Saving..."
         if (session.saveError)
             return `Not saved: ${session.saveError}`
-        return unsaved ? "Unsaved changes" : "Saved"
+        return isUnsaved ? "Unsaved changes" : "Saved"
     }
 }

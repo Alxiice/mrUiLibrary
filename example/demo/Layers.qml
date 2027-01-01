@@ -17,7 +17,7 @@ EditorWindow {
     required property var session
     required property var errors
 
-    readonly property bool unsaved: !backend.undoStack.clean
+    readonly property bool isUnsaved: !backend.undoStack.clean
 
     /// The selected layer, or null without any layer.
     readonly property var selectedLayer: backend.layers[backend.selected] ?? null
@@ -46,7 +46,7 @@ EditorWindow {
             BarButton {
                 objectName: "loadButton"
                 text: "Load"
-                icon.source: Theme.icon("image")
+                icon.source: Theme.getIcon("image")
                 description: "Add a layer that takes time to load, in the background"
                 enabled: !root.backend.task.isRunning
                 onClicked: root.backend.loadLayer()
@@ -70,7 +70,7 @@ EditorWindow {
             SaveStatus {
                 objectName: "saveStatus"
                 session: root.session
-                unsaved: root.unsaved
+                isUnsaved: root.isUnsaved
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideRight
                 Layout.fillWidth: true
@@ -79,7 +79,7 @@ EditorWindow {
             BarButton {
                 objectName: "saveButton"
                 text: "Save"
-                icon.source: Theme.icon("save")
+                icon.source: Theme.getIcon("save")
                 description: "Put the layers in the node of Meshroom"
                 shortcut: "Ctrl+S"
                 onClicked: {
@@ -113,7 +113,7 @@ EditorWindow {
     UnsavedDialog {
         objectName: "unsavedDialog"
         window: root
-        unsaved: root.unsaved
+        isUnsaved: root.isUnsaved
     }
 
     ErrorDialog {
@@ -207,7 +207,7 @@ EditorWindow {
                     BarButton {
                         objectName: "newButton"
                         text: "New Layer"
-                        icon.source: Theme.icon("plus")
+                        icon.source: Theme.getIcon("plus")
                         description: "Add a layer on top"
                         shortcut: "N"
                         onClicked: root.backend.addLayer()
@@ -219,7 +219,7 @@ EditorWindow {
 
                     BarButton {
                         objectName: "upButton"
-                        icon.source: Theme.icon("up")
+                        icon.source: Theme.getIcon("up")
                         description: "Move the layer up"
                         shortcut: "Ctrl+Up"
                         enabled: root.backend.selected > 0
@@ -228,7 +228,7 @@ EditorWindow {
 
                     BarButton {
                         objectName: "downButton"
-                        icon.source: Theme.icon("down")
+                        icon.source: Theme.getIcon("down")
                         description: "Move the layer down"
                         shortcut: "Ctrl+Down"
                         enabled: root.selectedLayer !== null
@@ -238,7 +238,7 @@ EditorWindow {
 
                     BarButton {
                         objectName: "deleteButton"
-                        icon.source: Theme.icon("delete")
+                        icon.source: Theme.getIcon("delete")
                         description: "Delete the layer"
                         shortcut: "Del"
                         enabled: root.selectedLayer !== null
@@ -281,7 +281,7 @@ EditorWindow {
                             objectName: `visibleButton${row.index}`
                             x: 4
                             anchors.verticalCenter: parent.verticalCenter
-                            icon.source: Theme.icon(row.isVisible ? "visible" : "hidden")
+                            icon.source: Theme.getIcon(row.isVisible ? "visible" : "hidden")
                             description: row.isVisible ? "Hide the layer" : "Show the layer"
                             flat: true
                             onClicked: root.backend.setVisible(row.index, !row.isVisible)

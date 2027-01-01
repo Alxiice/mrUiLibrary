@@ -12,13 +12,13 @@ ListView {
     id: root
 
     /// Index of the row that is dragged, or -1.
-    property int dragged: -1
+    property int draggedIndex: -1
     /// Index that the dragged row will have.
-    readonly property int target: gap > dragged ? gap - 1 : gap
+    readonly property int targetIndex: gapIndex > draggedIndex ? gapIndex - 1 : gapIndex
 
     // Space between two rows that is the closest to the mouse: 0 is above the first row.
-    readonly property int gap: Math.max(0, Math.min(Math.round((mouseY - firstRowY) / rowHeight),
-                                                    count))
+    readonly property int gapIndex: Math.max(
+        0, Math.min(Math.round((mouseY - firstRowY) / rowHeight), count))
     // Position of the mouse among the rows. It also changes when the wheel scrolls.
     readonly property real mouseY: contentY + mapFromItem(null, drag.centroid.scenePosition).y
     // Measured when a drag starts: Qt can move the first row away from 0.
@@ -32,7 +32,7 @@ ListView {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     highlightMoveDuration: 0
-    onCountChanged: dragged = -1  // Stops the drag, because its row may have another index.
+    onCountChanged: draggedIndex = -1  // Stops the drag, because its row may have another index.
 
     ScrollBar.vertical: ScrollBar {}
 
@@ -42,7 +42,7 @@ ListView {
             return  // The mouse is between two rows.
         rowHeight = row.height + spacing
         firstRowY = row.y - index * rowHeight
-        dragged = index
+        draggedIndex = index
     }
 
     // The coordinates of these two are those of the rows, even when the list is scrolled.
@@ -55,9 +55,9 @@ ListView {
                 root.startDrag(root.indexAt(0, centroid.pressPosition.y))
                 return
             }
-            const from = root.dragged
-            const to = root.target
-            root.dragged = -1
+            const from = root.draggedIndex
+            const to = root.targetIndex
+            root.draggedIndex = -1
             if (from !== -1 && from !== to)
                 root.moved(from, to)
         }
@@ -65,12 +65,12 @@ ListView {
 
     Rectangle {
         objectName: "dropLine"
-        y: Math.min(root.firstRowY + root.gap * root.rowHeight,
+        y: Math.min(root.firstRowY + root.gapIndex * root.rowHeight,
                     root.originY + root.contentHeight - height)
         z: 2  // Above the rows.
         width: root.width
         height: 2
         color: palette.highlight
-        visible: root.dragged !== -1 && root.dragged !== root.target
+        visible: root.draggedIndex !== -1 && root.draggedIndex !== root.targetIndex
     }
 }

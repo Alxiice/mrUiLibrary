@@ -144,14 +144,14 @@ EditorWindow {
                 }
 
                 BarButton {
-                    icon.source: Theme.icon("save")
+                    icon.source: Theme.getIcon("save")
                     description: "Icon only"
                     onClicked: root.lastAction = "BarButton: icon clicked"
                 }
 
                 BarButton {
                     text: "Both"
-                    icon.source: Theme.icon("save")
+                    icon.source: Theme.getIcon("save")
                     description: "Icon and text"
                     onClicked: root.lastAction = "BarButton: icon and text clicked"
                 }
@@ -491,7 +491,7 @@ EditorWindow {
                         BarButton {
                             required property string modelData
 
-                            icon.source: Theme.icon(modelData)
+                            icon.source: Theme.getIcon(modelData)
                             description: modelData
                             onClicked: root.lastAction = `ToolPanel: ${modelData}`
                         }
@@ -505,17 +505,17 @@ EditorWindow {
 
                 SaveStatus {
                     session: ({ isSaving: false, saveError: "" })
-                    unsaved: false
+                    isUnsaved: false
                 }
 
                 SaveStatus {
                     session: ({ isSaving: false, saveError: "" })
-                    unsaved: true
+                    isUnsaved: true
                 }
 
                 SaveStatus {
                     session: ({ isSaving: false, saveError: "The node is computing." })
-                    unsaved: true
+                    isUnsaved: true
                 }
             }
 
@@ -591,7 +591,7 @@ EditorWindow {
                     objectName: "unsavedDialog"
                     parent: Overlay.overlay
                     window: root
-                    unsaved: unsavedBox.checked
+                    isUnsaved: unsavedBox.checked
                 }
             }
 
@@ -727,8 +727,8 @@ EditorWindow {
                         BarButton {
                             required property string modelData
 
-                            icon.source: Theme.icon(modelData)
-                            description: `Theme.icon("${modelData}")`
+                            icon.source: Theme.getIcon(modelData)
+                            description: `Theme.getIcon("${modelData}")`
                             flat: true
                             onClicked: root.lastAction = description
                         }

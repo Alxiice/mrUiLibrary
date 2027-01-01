@@ -13,14 +13,14 @@ Dialog {
     required property Window window
     required property var session
 
-    readonly property bool changed: session.nodeState === "changed"
+    readonly property bool isChanged: session.nodeState === "changed"
 
     /// The user wants to keep the work. The plugin calls `session.save`, and the window reloads.
     signal saveRequested
 
     anchors.centerIn: parent
     width: 440
-    title: changed ? "The node has changed" : "The node is deleted"
+    title: isChanged ? "The node has changed" : "The node is deleted"
     modal: true  // This also blocks the shortcuts of the window.
     closePolicy: Popup.NoAutoClose
     visible: session.nodeState !== "same"
@@ -35,21 +35,21 @@ Dialog {
             Button {
                 objectName: "saveAndReloadButton"
                 text: "Save"
-                visible: root.changed
+                visible: root.isChanged
                 onClicked: root.saveRequested()
             }
 
             Button {
                 objectName: "reloadButton"
                 text: "Don't Save"
-                visible: root.changed
+                visible: root.isChanged
                 onClicked: root.session.reload()
             }
 
             Button {
                 objectName: "closeButton"
                 text: "Close"
-                visible: !root.changed
+                visible: !root.isChanged
                 onClicked: root.window.close()
             }
         }
@@ -61,7 +61,7 @@ Dialog {
 
         Label {
             wrapMode: Text.Wrap
-            text: root.changed
+            text: root.isChanged
                 ? "The name, the inputs or the saved data of the node have changed. Do you want to "
                     + "save your work in the node? The window then reloads.\n\nUndo the change in "
                     + "Meshroom to continue instead."
@@ -70,7 +70,7 @@ Dialog {
         }
 
         Label {
-            visible: root.changed && root.session.saveError !== ""
+            visible: root.isChanged && root.session.saveError !== ""
             wrapMode: Text.Wrap
             text: `Not saved: ${root.session.saveError}`
             Layout.fillWidth: true

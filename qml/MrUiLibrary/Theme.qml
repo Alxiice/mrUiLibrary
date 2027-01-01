@@ -21,7 +21,7 @@ QtObject {
     property color separator: "#55585c"
 
     /// Return the address of an icon, like "undo".
-    function icon(name: string): url {
+    function getIcon(name: string): url {
         return Qt.resolvedUrl(`icons/${name}.svg`)
     }
 }
