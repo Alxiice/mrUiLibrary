@@ -5,6 +5,7 @@ from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtTest import QTest
 
 from demoWindow import DemoWindow
+from mrUiLibrary import UndoStack
 
 
 @pytest.fixture
@@ -52,6 +53,22 @@ def testShortcutActsLikeAClick(openQml):
     QTest.keyClick(window, Qt.Key_B)
     QTest.keyClick(window, Qt.Key_C)
     assert window.title() == "true false false"
+
+
+def testShortcutsWaitWhileAnotherWindowHasTheKeyboard(openQml):
+    stack = UndoStack("a")
+    stack.add("b")
+    window = openQml("import QtQuick\nimport MrUiLibrary\nEditorWindow {\nid: root\n"
+                     "required property QtObject stack\nundoStack: stack\nproperty int clicks: 0\n"
+                     "BarButton { description: ''; shortcut: 'Del'; onClicked: root.clicks++ }\n"
+                     "Window { objectName: 'other'; visible: true } }", stack=stack)
+    other = window.findChild(QObject, "other")
+    for active, expected in ((other, ("b", 0)), (window, ("a", 1))):
+        active.requestActivate()
+        assert QTest.qWaitForWindowActive(active)
+        QTest.keyClick(active, Qt.Key_Z, Qt.ControlModifier)
+        QTest.keyClick(active, Qt.Key_Delete)
+        assert (stack.state, window.property("clicks")) == expected
 
 
 @pytest.mark.parametrize("checkable, clicks", [("true", "1"), ("false", "3")])
