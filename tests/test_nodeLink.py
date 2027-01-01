@@ -206,6 +206,29 @@ def testRefusedSaveDoesNotReload(editor):
     assert editor.sent == [b"refused: The node is computing.\n"]
 
 
+def testEditorWithAWrongAttributeIsForgotten(editor, monkeypatch):
+    errors = []
+    monkeypatch.setattr(launcher.Editor, "showError", lambda self, details: errors.append(details))
+    monkeypatch.setattr(launcher, "_editors", [])
+    for _ in range(2):  # The second click tells the error again.
+        with pytest.raises(AttributeError):
+            launcher.openEditor(editor.node, "plugin.editor", ["missing"])
+    assert len(errors) == 2 and "AttributeError" in errors[0]
+    assert launcher._editors == []
+
+
+def testEditorThatCannotReloadIsForgotten(editor, monkeypatch):
+    errors = []
+    editor.showError = errors.append
+    monkeypatch.setattr(launcher, "_editors", [editor])
+    editor.isReloading = True
+    editor.sessionPath.unlink()
+    editor.sessionPath.mkdir()  # Nothing can be written there.
+    with pytest.raises(OSError):
+        editor._onFinished(0)
+    assert errors and launcher._editors == []
+
+
 def testEditorThatCannotStartIsForgotten(editor, monkeypatch):
     errors = []
     editor.showError = errors.append

@@ -82,7 +82,20 @@ class Editor(QProcess):
         self.started.connect(timer.start)
 
     def launch(self) -> None:
-        """Write the session file and start the process, for the node as it is now."""
+        """Start the editor of the node as it is now, or forget it if it cannot start."""
+        try:
+            self._prepare()
+        except Exception as error:  # Such as the wrong name of an attribute, or a full disk.
+            self.showError(f"{type(error).__name__}: {error}")
+            self._delete()  # Otherwise, the next click would only bring it forward.
+            raise
+        self.start("python", ["-m", self.module, str(self.sessionPath)])
+        if not self.waitForStarted():
+            self.showError(self.errorString())
+            self._delete()
+
+    def _prepare(self) -> None:
+        """Read the node, write the session file and set the environment of the process."""
         self.identity = self._readIdentity(self.node)
         self.nodeState = "same"
         self.errors = ""
@@ -101,10 +114,6 @@ class Editor(QProcess):
         # Windows would use another encoding, and break the accents of the errors.
         environment.insert("PYTHONIOENCODING", "utf-8")
         self.setProcessEnvironment(environment)
-        self.start("python", ["-m", self.module, str(self.sessionPath)])
-        if not self.waitForStarted():
-            self.showError(self.errorString())
-            self._delete()
 
     def findNode(self):
         """Return the node, or None if it is no longer in the scene.
