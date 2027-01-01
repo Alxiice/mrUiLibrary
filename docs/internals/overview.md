@@ -1,0 +1,83 @@
+# How the library works
+
+This part is for those who change the library. To use it in a plugin, see
+[Your first editor](../start/firstEditor.md).
+
+## Two processes
+
+Meshroom does not have the libraries of the plugin, so the editor is another process. The library
+has a part on each side:
+
+```mermaid
+flowchart TB
+    subgraph meshroom["Meshroom"]
+        direction LR
+        node["Node of the plugin"] <--> launcher["nodeLink/launcher.py"]
+    end
+    subgraph editor["Process of the editor"]
+        direction LR
+        session["session.py"] <--> backend["Backend of the plugin"] <--> qml["Window of the plugin"]
+    end
+    meshroom <-->|"session file and messages"| editor
+```
+
+- **In Meshroom,** `nodeLink` starts the editor, watches the node, and puts the work in it.
+- **In the editor,** everything else. It never imports Meshroom, so a window also opens without it.
+
+[Messages with Meshroom](messages.md) explains what goes between them.
+
+## Inside the editor
+
+Data goes around in one direction. The window never changes a value itself: it asks the backend, and
+shows the result.
+
+```mermaid
+flowchart LR
+    window["Window (QML)"] -->|"calls a slot"| backend["Backend (Python)"]
+    backend -->|"add or preview"| stack["UndoStack"]
+    stack -->|"stateChanged"| window
+    stack -->|"stepChanged"| session["Session"]
+```
+
+The library does not know what the plugin edits. For `UndoStack` and `Session`, it is an object that
+can be compared with `==`.
+
+## The files
+
+| File | Content |
+|---|---|
+| `qml/MrUiLibrary/` | The components. `qmldir` lists them for Qt |
+| `window.py` | Opens a window, and tells Qt where the components are |
+| `undoStack.py` | The undo stack, made with the `QUndoStack` of Qt |
+| `session.py` | The link with the node, in the editor |
+| `nodeLink/launcher.py` | The link with the editor, in Meshroom |
+| `nodeLink/jsonParam.py` | The attribute that keeps the work |
+| `backgroundTask.py` | A job in a thread, and its progress |
+| `errorCatcher.py` | The errors of Python, for the window |
+| `bookmarks.py` | The folders that the user keeps |
+| `testing.py` | Fixtures for the tests of the plugins, and ours |
+| `example/` | The plugin of the demos |
+
+The root of the repository is the Python package. Meshroom only puts the root of a plugin in the
+Python path, where the submodule is.
+
+## The rules
+
+Plugins keep full control of their interface: they call the library, and it never runs them.
+
+1. The plugin has its own `main()`, its own `Main.qml` and its own backend.
+2. Every part works alone. A component never forces a plugin to use another one, such as
+   `EditorWindow`.
+3. Layouts take children, not descriptions, so that a plugin can put anything in them.
+4. A component is here only if several plugins can use it. If one does not fit, the plugin writes
+   its own, instead of adding options here.
+
+## Why it is made this way
+
+| Choice | Reason |
+|---|---|
+| A Git submodule, not a package | Each plugin chooses its version. Two plugins can use different ones in the same Meshroom |
+| `nodeLink` is imported from the package of the node | Otherwise, the plugins would share the first copy that Meshroom loads |
+| The work is compared as an object, and only becomes a text at a save | Writing a large JSON at each change would freeze the window |
+| The window has its own undo, not the one of Meshroom | Meshroom would keep a full copy of the work for each save |
+| The keys of undo belong to the window, not to the buttons | They work without the buttons. Qt ignores a key that two items use |

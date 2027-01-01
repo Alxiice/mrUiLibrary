@@ -10,6 +10,7 @@ dependencies = ["PySide6-Essentials>=6.10"]
 
 [dependency-groups]
 dev = ["coverage", "pyright", "pytest", "ruff"]
+docs = ["zensical~=0.1.8"]
 
 [tool.uv]
 # Plugins use the library from its folder, so only the dependencies are installed.

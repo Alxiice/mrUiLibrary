@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>mrUiLibrary</title>
+  <rect width="128" height="128" rx="28" fill="#17154a"/>
+  <!-- A window: its title bar, its main view, and its side panel -->
+  <path d="M36 28H92a12 12 0 0 1 12 12v5H24v-5a12 12 0 0 1 12-12z" fill="#fff"/>
+  <path d="M24 52H69V100H36a12 12 0 0 1-12-12z" fill="#7d8bff"/>
+  <path d="M76 52H104V88a12 12 0 0 1-12 12H76z" fill="#ff7a93"/>
+</svg>
