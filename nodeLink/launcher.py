@@ -42,10 +42,13 @@ def _getScene() -> Any:
 
 
 def _readValue(attribute) -> Any:
-    """Return the value of an input. The value of a list in Meshroom is a Qt object."""
+    """Return the value of an input. The value of a list in Meshroom is a Qt object.
+
+    A path can have variables, like `${ASSETS}/a.png`. Only Meshroom can replace them.
+    """
     if attribute.type == "ListAttribute":
-        return [item.value for item in attribute.value]
-    return attribute.value
+        return [_readValue(item) for item in attribute.value]
+    return attribute.evalValue if attribute.type == "File" else attribute.value
 
 
 class Editor(QProcess):
