@@ -25,6 +25,12 @@ EditorWindow {
     minimumWidth: 640
     minimumHeight: 480
 
+    function moveSelected(offset: int) {
+        const from = backend.selected
+        backend.moveSelected(offset)
+        layerList.animateMove(from, from + offset)
+    }
+
     header: Bar {
         RowLayout {
             anchors.fill: parent
@@ -220,7 +226,7 @@ EditorWindow {
                         description: "Move the layer up"
                         shortcut: "Ctrl+Up"
                         enabled: root.backend.selected > 0
-                        onClicked: root.backend.moveSelected(-1)
+                        onClicked: root.moveSelected(-1)
                     }
 
                     BarButton {
@@ -230,7 +236,7 @@ EditorWindow {
                         shortcut: "Ctrl+Down"
                         enabled: root.selectedLayer !== null
                             && root.backend.selected < root.backend.layers.length - 1
-                        onClicked: root.backend.moveSelected(1)
+                        onClicked: root.moveSelected(1)
                     }
 
                     BarButton {
@@ -244,8 +250,9 @@ EditorWindow {
                 }
 
                 ReorderList {
+                    id: layerList
                     model: root.backend.layers.length
-                    currentIndex: root.backend.selected
+                    selectedIndex: root.backend.selected
                     onMoved: (from, to) => {
                         root.backend.select(from)
                         root.backend.moveSelected(to - from)
@@ -253,17 +260,14 @@ EditorWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
-                    delegate: Rectangle {
+                    delegate: ReorderRow {
                         id: row
 
-                        required property int index
                         readonly property var shownLayer: root.backend.layers[index] ?? null
                         readonly property bool isVisible: shownLayer?.visible ?? false
 
                         objectName: `row${index}`
-                        width: ListView.view.width
                         height: 32
-                        color: root.backend.selected === index ? "#2a4a6b" : palette.base
 
                         TapHandler {
                             onPressedChanged: {

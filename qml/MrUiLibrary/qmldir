@@ -16,6 +16,7 @@ NumberBox 1.0 NumberBox.qml
 PanelCheckBox 1.0 PanelCheckBox.qml
 PanelTitle 1.0 PanelTitle.qml
 ReorderList 1.0 ReorderList.qml
+ReorderRow 1.0 ReorderRow.qml
 SaveStatus 1.0 SaveStatus.qml
 SettingRow 1.0 SettingRow.qml
 StatusBar 1.0 StatusBar.qml

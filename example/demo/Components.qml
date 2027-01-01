@@ -415,8 +415,8 @@ EditorWindow {
 
             Example {
                 name: "ReorderList"
-                description: "List whose rows are moved by dragging them. The Layers demo has a "
-                    + "real one."
+                description: "List whose rows are selected by a click, and moved by dragging them. "
+                    + "The Layers demo has a real one."
 
                 ReorderList {
                     id: reorderList
@@ -426,18 +426,24 @@ EditorWindow {
                     width: 200
                     height: 112
                     model: names.length
+                    selectedIndex: 0
                     onMoved: (from, to) => {
                         const changed = [...names]
                         changed.splice(to, 0, ...changed.splice(from, 1))
                         names = changed
+                        selectedIndex = to
                         root.lastAction = `ReorderList: ${from} to ${to}`
                     }
-                    delegate: Rectangle {
-                        required property int index
-
-                        width: 200
+                    delegate: ReorderRow {
+                        objectName: `nameRow${index}`
                         height: 28
-                        color: palette.base
+
+                        TapHandler {
+                            onPressedChanged: {
+                                if (pressed)
+                                    reorderList.selectedIndex = parent.index
+                            }
+                        }
 
                         Label {
                             x: 10
@@ -702,7 +708,7 @@ EditorWindow {
 
                 Repeater {
                     model: ["text", "brightText", "active", "control", "controlHovered",
-                            "controlPressed", "title", "outline", "separator"]
+                            "controlPressed", "selected", "title", "outline", "separator"]
 
                     Column {
                         id: swatch

@@ -51,6 +51,7 @@ def testComponentsDemoShowsEveryComponent(qmlWarnings):
     lines = (QML_FOLDER / "MrUiLibrary" / "qmldir").read_text().splitlines()
     components = [line.split()[-3] for line in lines if line.endswith(".qml")]
     assert "BarButton" in components
+    components.remove("ReorderRow")  # The example of ReorderList shows it.
     for name in components:
         assert demo.find(f"{name}Example").height() > 0
 
@@ -130,6 +131,22 @@ def testLayerIsMovedByDraggingItsRow(layersDemo):
     assert layersDemo.backend.selected == 2  # The same layer.
     layersDemo.press(Qt.Key_Z, Qt.ControlModifier)
     assert names(layersDemo) == ["Front", "Middle", "Back"]
+
+
+def testSelectedLayerIsShownInTheList(layersDemo):
+    def getColor(row):
+        """Return the color of a row on the screen, outside of its text."""
+        QTest.qWait(200)  # The rows slide.
+        point = layersDemo.find(f"row{row}").mapToScene(QPointF(200, 4)).toPoint()
+        return layersDemo.window.grabWindow().pixelColor(point).name()
+
+    layersDemo.click("row1", 100)
+    assert getColor(1) == "#2a4a6b" != getColor(0)
+    layersDemo.click("upButton")
+    assert getColor(0) == "#2a4a6b" != getColor(1)
+    for _ in range(3):
+        layersDemo.click("deleteButton")
+    assert names(layersDemo) == []
 
 
 def testLayerIsMovedByDraggingItsEye(layersDemo):
