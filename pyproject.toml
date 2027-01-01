@@ -9,7 +9,7 @@ authors = [{ name = "Alice Sonolet" }]
 dependencies = ["PySide6-Essentials>=6.10"]
 
 [dependency-groups]
-dev = ["pyright", "pytest", "ruff"]
+dev = ["coverage", "pyright", "pytest", "ruff"]
 
 [tool.uv]
 # Plugins use the library from its folder, so only the dependencies are installed.
@@ -17,6 +17,11 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["mrUiLibrary"]  # The package, without the example and the tests.
+# Meshroom loads it under another name, so its tests would not count.
+omit = ["nodeLink/jsonParam.py"]
 
 [tool.ruff]
 line-length = 99
