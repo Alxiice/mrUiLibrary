@@ -98,7 +98,7 @@ shows a complete case.
 | `TextBox`, `NumberBox` | Boxes that Enter applies and Escape cancels |
 | `PanelCheckBox` | Checkbox that is easy to see on the dark panels |
 | `PanelTitle` | Title of a section in a panel, with buttons on its right |
-| `ReorderList`, `ReorderRow` | List whose rows are moved by dragging them, for layers or shapes. The rows show the selected one |
+| `ReorderList`, `ReorderRow` | List whose rows are moved by dragging them, for layers or shapes. The rows slide to make room, and show the selected one |
 | `ImageView` | View of an image, with zoom, pan and the pixel under the mouse. Its children use the pixels of the image as coordinates |
 | `ToolPanel` | Column on the side of the window, for the tools or anything else |
 | `UndoButtons` | Undo and redo buttons of an undo stack |

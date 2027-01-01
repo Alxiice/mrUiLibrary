@@ -136,7 +136,7 @@ def testLayerIsMovedByDraggingItsRow(layersDemo):
 def testSelectedLayerIsShownInTheList(layersDemo):
     def getColor(row):
         """Return the color of a row on the screen, outside of its text."""
-        QTest.qWait(20)  # The selection moves in the next image.
+        QTest.qWait(200)  # The rows slide.
         point = layersDemo.find(f"row{row}").mapToScene(QPointF(200, 4)).toPoint()
         return layersDemo.window.grabWindow().pixelColor(point).name()
 

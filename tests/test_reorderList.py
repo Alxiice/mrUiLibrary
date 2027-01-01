@@ -39,19 +39,48 @@ def testRowIsMovedToTheLine(window, start, end, expected):
     assert window.title() == expected
 
 
-def testLineShowsWhereTheRowWillGo(window):
-    line = window.findChild(QObject, "dropLine")
+def findRow(window, index):
+    content = window.findChild(QObject, "list").property("contentItem")
+    return next(item for item in content.childItems() if item.objectName() == f"row{index}")
+
+
+def getShownHeight(window, index):
+    """Return where a row is on the screen, with its slide."""
+    return findRow(window, index).mapToScene(QPointF(0, 0)).y()
+
+
+def waitForSlides():
+    QTest.qWait(200)
+
+
+def testOtherRowsMakeRoomForTheDraggedOne(window):
     drag(window, 10, 55, isReleased=False)
-    assert line.property("visible") and line.property("y") == 60
+    waitForSlides()
+    assert [getShownHeight(window, row) for row in range(4)] == [45, 0, 20, 60]
     QTest.mouseMove(window, QPoint(50, 15))
-    assert not line.property("visible")
+    waitForSlides()
+    assert [getShownHeight(window, row) for row in range(4)] == [5, 20, 40, 60]
+    QTest.mouseMove(window, QPoint(50, -50))
+    assert getShownHeight(window, 0) == 0  # It stays in the list.
     QTest.mouseRelease(window, Qt.LeftButton, pos=QPoint(50, 15))
     assert window.title() == ""
 
 
-def findRow(window, index):
-    content = window.findChild(QObject, "list").property("contentItem")
-    return next(item for item in content.childItems() if item.objectName() == f"row{index}")
+def testDroppedRowSlidesToItsPlace(window):
+    drag(window, 10, 55)
+    # The backend has given the content of the dragged row to the row 2. The others are in place.
+    assert 40 < getShownHeight(window, 2) <= 45
+    assert [getShownHeight(window, row) for row in (0, 1, 3)] == [0, 20, 60]
+    waitForSlides()
+    assert getShownHeight(window, 2) == 40
+
+
+def testMoveWithoutADragIsAnimated(window):
+    window.findChild(QObject, "list").animateMove(0, 2)
+    heights = [getShownHeight(window, row) for row in range(4)]
+    assert 0 <= heights[2] < 40 and 0 < heights[0] <= 20 and 20 < heights[1] <= 40
+    waitForSlides()
+    assert [getShownHeight(window, row) for row in range(4)] == [0, 20, 40, 60]
 
 
 @pytest.mark.parametrize("model", ["rowCount", "Array.from({ length: rowCount })"])
@@ -91,6 +120,8 @@ def testScrolledListMovesTheRightRow(app, window):
 def testWheelDuringADragMovesTheTarget(app, window):
     drag(window, 10, 55, isReleased=False)
     scrollToTheEnd(app, window, Qt.LeftButton)
+    # The dragged row is not visible any more, but an outline shows where it will go.
+    assert window.grabWindow().pixelColor(50, 40).name() == "#8a8d91"
     QTest.mouseRelease(window, Qt.LeftButton, pos=QPoint(50, 55))
     assert window.title() == "0>5 "
 
