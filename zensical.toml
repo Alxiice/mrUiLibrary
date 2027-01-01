@@ -7,6 +7,7 @@ site_author = "Alice Sonolet"
 repo_url = "https://github.com/Alxiice/mrUiLibrary"
 repo_name = "Alxiice/mrUiLibrary"
 extra_css = ["style.css"]
+extra_javascript = ["sessionDrawing.js"]
 nav = [
   { "Home" = "index.md" },
   { "Get started" = [

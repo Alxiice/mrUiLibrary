@@ -9,6 +9,13 @@ flowchart LR
     editor -->|"save: new text"| node
 ```
 
+Try it with an editor that changes the brightness of an image. Click **Edit**, move the slider, then
+click **Save**. The boxes with a colored border are those that have just changed:
+
+<session-drawing></session-drawing>
+
+So the work is only in the editor until **Save** puts it in the node.
+
 ## Open the editor from a button
 
 The node needs a button, and a `JsonParam` if the editor saves something:
