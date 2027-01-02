@@ -18,7 +18,7 @@ defaults:
     shell: bash
 
 jobs:
-  tests:
+  linux:
     runs-on: ubuntu-latest
     outputs:
       badges: ${{ steps.badges.outputs.badges }}
@@ -83,7 +83,7 @@ jobs:
 
   # The badges of the README read these values in the "badges" branch, which only has this file.
   badges:
-    needs: tests
+    needs: linux
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -91,7 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - env:
-          BADGES: ${{ needs.tests.outputs.badges }}
+          BADGES: ${{ needs.linux.outputs.badges }}
         run: |
           git switch --orphan badges
           echo "$BADGES" > badges.json
