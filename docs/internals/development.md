@@ -53,6 +53,30 @@ example/venv/Scripts/ruff check
 example/venv/Scripts/python -m pyright
 ```
 
+## Try a change in a plugin
+
+A plugin uses the copy of the library that is in its `venv`. To put your version there, run this at
+the root of the plugin, and again after each change:
+
+```
+uv pip install --python venv --reinstall-package mrUiLibrary <folder of the library>
+```
+
+To go back to the version of its `pyproject.toml`:
+
+```
+uv pip install --python venv -r pyproject.toml
+```
+
+!!! warning "Do not replace the copy with a link to your folder"
+
+    The next installation would write in your folder, and replace your code.
+
+## Release a version
+
+Change the version in `pyproject.toml`, merge it in `main`, then tag it with a `v`, such as `v0.1.0`.
+Nothing else is needed: the plugins install the zip that GitHub makes for the tag.
+
 ## On GitHub
 
 GitHub runs the tests and these checks in each pull request, and after each merge in `main`. The

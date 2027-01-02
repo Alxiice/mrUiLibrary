@@ -16,7 +16,9 @@ The properties are given to the window. An error in the file raises a `RuntimeEr
 
 `createEngine()`
 
-First step of `openWindow`. Use the two steps to add something to the engine between them, such as
+First step of `openWindow`. It returns an engine that finds
+[the QML components](../start/installation.md#load-the-qml-components). Use the two steps to add
+something to the engine between them, such as
 [an image provider](../guides/recipes.md#show-an-image-made-in-python).
 
 ### loadWindow
@@ -118,7 +120,7 @@ Keeps the last error that no code has handled, also in a thread. Create only one
 ## In Meshroom
 
 The nodes import these from their own package, as `.nodeLink`.
-[Step 4 of the installation](../start/installation.md#steps) makes this possible.
+[Step 3 of the installation](../start/installation.md#steps) makes this possible.
 
 ### openEditor
 

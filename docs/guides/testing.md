@@ -31,10 +31,8 @@ from mrUiLibrary.testing import app, openQml, qmlWarnings  # noqa: E402, F401
 Run your tests from the root of the plugin. On Linux, use `venv/bin/python`:
 
 ```
-venv/Scripts/python -m pytest tests
+venv/Scripts/python -m pytest
 ```
-
-Keep `tests` at the end. Without it, pytest also runs the tests of the library.
 
 ## Test the data
 
@@ -84,8 +82,17 @@ def testRowShowsItsValue(openQml):
 
 ## Check the QML files
 
-`pyside6-qmllint` comes with Qt. Give it the folder of the components:
+`pyside6-qmllint` comes with Qt. Give it
+[the folder of the components](../start/installation.md#load-the-qml-components):
 
-```
-venv/Scripts/pyside6-qmllint -I mrUiLibrary/qml discLib/Main.qml
-```
+=== "Windows"
+
+    ```
+    venv/Scripts/pyside6-qmllint -I venv/Lib/site-packages/mrUiLibrary/qml discLib/Main.qml
+    ```
+
+=== "Linux"
+
+    ```
+    venv/bin/pyside6-qmllint -I venv/lib/python3.11/site-packages/mrUiLibrary/qml discLib/Main.qml
+    ```
