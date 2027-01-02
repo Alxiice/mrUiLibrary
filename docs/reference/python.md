@@ -43,9 +43,11 @@ Keeps the successive states of what the window edits. Extends `QUndoStack`, so i
 | | |
 |---|---|
 | `state` | The current state |
-| `add(state)` | Makes this state the current one, with an undo step |
+| `add(state, name="Change")` | Makes this state the current one, with an undo step. The [history](../guides/undo.md#show-the-history) shows its name |
 | `preview(state)` | Shows a state without an undo step |
 | `cancelPreview()` | Shows the state before the preview |
+| `stepNames` | Names of the steps, from `"Open the editor"`. The undone ones are in it |
+| `currentStep` | Position of the current state in `stepNames`. `setIndex` goes to another one |
 | `stateChanged` | Signal: show another state |
 | `stepChanged` | Signal: the same, but not for a preview |
 

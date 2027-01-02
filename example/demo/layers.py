@@ -99,8 +99,8 @@ class Backend(QObject):
     @Slot()
     def deleteSelected(self) -> None:
         layers = list(self._layers)
-        del layers[self._selected]
-        self._undoStack.add(tuple(layers))
+        layer = layers.pop(self._selected)
+        self._undoStack.add(tuple(layers), f"{layer.name}: delete")
 
     @Slot(int)
     def moveSelected(self, offset: int) -> None:
@@ -109,15 +109,16 @@ class Backend(QObject):
         layer = layers.pop(self._selected)
         self._selected += offset
         layers.insert(self._selected, layer)
-        self._undoStack.add(tuple(layers))
+        direction = "up" if offset < 0 else "down"
+        self._undoStack.add(tuple(layers), f"{layer.name}: move {direction}")
 
     @Slot(int, bool)
     def setVisible(self, index: int, visible: bool) -> None:
-        self._undoStack.add(self._copyAndChange(index, visible=visible))
+        self._change(index, "show" if visible else "hide", visible=visible)
 
     @Slot(str)
     def rename(self, name: str) -> None:
-        self._undoStack.add(self._copyAndChange(self._selected, name=name))
+        self._change(self._selected, f"rename to {name}", name=name)
 
     @Slot(str)
     def previewColor(self, color: str) -> None:
@@ -125,7 +126,7 @@ class Backend(QObject):
 
     @Slot(str)
     def setColor(self, color: str) -> None:
-        self._undoStack.add(self._copyAndChange(self._selected, color=color))
+        self._change(self._selected, "color", color=color)
 
     @Slot(float)
     def previewOpacity(self, opacity: float) -> None:
@@ -134,7 +135,7 @@ class Backend(QObject):
 
     @Slot(float)
     def setOpacity(self, opacity: float) -> None:
-        self._undoStack.add(self._copyAndChange(self._selected, opacity=opacity))
+        self._change(self._selected, "opacity", opacity=opacity)
 
     @property
     def _layers(self) -> tuple[Layer, ...]:
@@ -142,7 +143,12 @@ class Backend(QObject):
 
     def _addOnTop(self, layer: Layer) -> None:
         self._selected = 0
-        self._undoStack.add((layer, *self._layers))
+        self._undoStack.add((layer, *self._layers), f"{layer.name}: add")
+
+    def _change(self, index: int, action: str, **values: Any) -> None:
+        """Add an undo step with other values in a layer. The action is for the history."""
+        name = f"{self._layers[index].name}: {action}"
+        self._undoStack.add(self._copyAndChange(index, **values), name)
 
     def _copyAndChange(self, index: int, **values: Any) -> tuple[Layer, ...]:
         """Return the layers, with other values in one of them."""

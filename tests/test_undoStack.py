@@ -39,6 +39,22 @@ def testAChangeAfterAnUndoReplacesWhatWasUndone(app):
     assert stack.state == "a"
 
 
+def testGoingToAnyStep(app):
+    stack = UndoStack("a")
+    stack.add("b", "First")
+    stack.add("c")
+    assert (stack.stepNames, stack.currentStep) == (["Open the editor", "First", "Change"], 2)
+    shown = []
+    stack.stateChanged.connect(lambda: shown.append(stack.state))
+    stack.setIndex(0)
+    assert (stack.currentStep, len(stack.stepNames)) == (0, 3)
+    stack.setIndex(2)
+    assert shown == ["a", "c"]  # Not the steps between them.
+    stack.setIndex(1)
+    stack.add("d", "Last")
+    assert stack.stepNames == ["Open the editor", "First", "Last"]
+
+
 def testPreviewIsShownWithoutAnUndoStep(app):
     stack = UndoStack("a")
     shown, steps = [], []

@@ -178,6 +178,53 @@ def testOnlyThePanelIsBlockedWhileALayerLoads(layersDemo, monkeypatch):
     assert names(layersDemo) == ["Layer 1", "Loaded", "Front", "Middle", "Back"]
 
 
+def testClickInTheHistoryGoesToAnyStep(layersDemo):
+    layersDemo.click("newButton")
+    layersDemo.click("downButton")
+    layersDemo.click("visibleButton1", 14)
+    layersDemo.backend.rename("Sky")
+    layersDemo.backend.setColor("#123456")
+    layersDemo.backend.setOpacity(0.5)
+    layersDemo.click("deleteButton")
+    layersDemo.click("historyButton")
+    layersDemo.window.grabWindow()  # Places the rows.
+    rows = [layersDemo.find(f"step{index}") for index in range(8)]
+    assert [row.property("modelData") for row in rows] == [
+        "Open the editor", "Layer 1: add", "Layer 1: move down", "Layer 1: hide",
+        "Layer 1: rename to Sky", "Sky: color", "Sky: opacity", "Sky: delete"]
+    layersDemo.click("step1", 100)
+    assert names(layersDemo) == ["Layer 1", "Front", "Middle", "Back"]
+    layersDemo.click("step4", 100)  # Forward, to a step that was undone.
+    assert names(layersDemo) == ["Front", "Sky", "Middle", "Back"]
+    layersDemo.click("nameBox")
+    layersDemo.click("step0", 100)  # Takes the keyboard back from the box.
+    layersDemo.press("n")
+    assert layersDemo.backend.undoStack.stepNames == ["Open the editor", "Layer 1: add"]
+    layersDemo.click("historyButton")
+    with pytest.raises(LookupError):
+        layersDemo.find("historyPanel")
+
+
+def testLongHistoryShowsTheCurrentStep(layersDemo):
+    def isShown(step):
+        """Return whether the row of a step is in the visible part of the list."""
+        QTest.qWait(50)  # The list follows its height a moment later.
+        history = layersDemo.find("historyList")
+        y = layersDemo.find(f"step{step}").y() - history.property("contentY")
+        return 0 <= y <= history.height() - 26
+
+    for _ in range(50):
+        layersDemo.backend.addLayer()
+    layersDemo.click("historyButton")
+    assert isShown(50)
+    layersDemo.backend.undoStack.setIndex(0)
+    assert isShown(0)
+    layersDemo.backend.undoStack.setIndex(25)
+    position = layersDemo.find("historyList").property("contentY")
+    layersDemo.backend.undoStack.undo()
+    assert isShown(24) and layersDemo.find("historyList").property("contentY") == position
+
+
 def testLayerIsMovedByDraggingItsRow(layersDemo):
     row = layersDemo.find("row0")
     start = row.mapToScene(QPointF(100, 10)).toPoint()

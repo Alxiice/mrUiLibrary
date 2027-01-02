@@ -42,6 +42,37 @@ EditorWindow {
 `UndoButtons` adds the buttons. The stack belongs to this window: undoing here changes neither the
 other windows nor Meshroom.
 
+## Show the history
+
+Give a name to each step. It says what changed, then how:
+
+```python
+stack.add(replace(stack.state, color="green"), "Paint: color")
+```
+
+`HistoryPanel` lists these names, and a click goes to any step. Put it in a `Loader` that is only
+active while the panel is open, so that a long history does not slow down the changes:
+
+```qml
+BarButton {
+    id: historyButton
+    icon.source: Theme.getIcon("history")
+    description: "History of the changes"
+    checkable: true
+    highlighted: checked
+}
+
+Loader {
+    active: historyButton.checked
+    visible: active
+    sourceComponent: HistoryPanel {
+        undoStack: backend.undoStack
+    }
+}
+```
+
+A step without a name is shown as "Change".
+
 ## Show a drag as it happens
 
 During a drag, the window must show each move, but the user wants only **one** step to undo. Use
@@ -74,7 +105,7 @@ The stack has two signals:
 |---|---|---|
 | **Use it to** | Update the window | Give the work to the [session](node.md#save-the-work) |
 | `add` | Yes | Yes |
-| `undo`, `redo` | Yes | Yes |
+| `undo`, `redo`, a click in the history | Yes | Yes |
 | `preview`, `cancelPreview` | Yes | No |
 
 Adding a state that is equal to the last step makes no new step: only `stateChanged` is emitted.

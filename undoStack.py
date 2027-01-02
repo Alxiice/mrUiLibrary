@@ -1,7 +1,7 @@
 """Undo and redo of the changes made in a window."""
 from typing import Any
 
-from PySide6.QtCore import Signal, Slot
+from PySide6.QtCore import Property, Signal, Slot
 from PySide6.QtGui import QUndoCommand, QUndoStack
 
 
@@ -35,25 +35,34 @@ class UndoStack(QUndoStack):
         """Show again the state before the preview."""
         self.preview(self._stepState)
 
-    def add(self, state: Any) -> None:
+    def add(self, state: Any, name: str = "Change") -> None:
         """Make this state the current one. The states that were undone are lost.
 
         A state that is equal to the one before the preview adds no undo step.
+
+        name: what the user did, like "Front: delete". A `HistoryPanel` shows it.
         """
         if state == self._stepState:
             self.cancelPreview()
         else:
-            self.push(_Change(self, self._stepState, state))
+            self.push(_Change(self, self._stepState, state, name))
 
     def _setStep(self, state: Any) -> None:
         self.state = self._stepState = state
+
+    def _getStepNames(self) -> list[str]:
+        return ["Open the editor", *(self.text(index) for index in range(self.count()))]
+
+    # For QML. The first step is the opening, and `setIndex` goes to any of them.
+    stepNames = Property(list, _getStepNames, notify=stepChanged)
+    currentStep = Property(int, lambda self: self.index(), notify=stepChanged)
 
 
 class _Change(QUndoCommand):
     """The change from a state of a stack to another one."""
 
-    def __init__(self, stack: UndoStack, before: Any, after: Any) -> None:
-        super().__init__()
+    def __init__(self, stack: UndoStack, before: Any, after: Any, name: str) -> None:
+        super().__init__(name)
         self._stack: UndoStack = stack
         self._before: Any = before
         self._after: Any = after

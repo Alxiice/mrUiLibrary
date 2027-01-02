@@ -229,6 +229,17 @@ Row of a `ReorderList`, to use as its `delegate`. All the rows have the same hei
 | `index` | Position in the list |
 | `isSelected`, `isDragged` | State of the row |
 
+### HistoryPanel
+
+List of the undo steps. A click goes to any of them, and the undone steps are dimmed. Put it in a
+`Loader`, as in [Show the history](../guides/undo.md#show-the-history). Extends `Pane`.
+
+![HistoryPanel](../images/components/HistoryPanel.png){ width="244" }
+
+| Property | |
+|---|---|
+| `undoStack` | The same `UndoStack` as the window |
+
 ## Loading
 
 ### TaskProgress
@@ -344,5 +355,5 @@ Colors that the palette of Qt does not have, and the icons of the library. A plu
 ![The colors and the icons of Theme](../images/components/Theme.png){ width="678" }
 
 `Theme.getIcon(name)` returns the address of an icon: `bookmark`, `delete`, `down`, `error`,
-`fullScreen`, `hidden`, `image`, `info`, `minus`, `plus`, `redo`, `save`, `select`, `undo`, `up`,
-`visible` or `warning`.
+`fullScreen`, `hidden`, `history`, `image`, `info`, `minus`, `plus`, `redo`, `save`, `select`,
+`undo`, `up`, `visible` or `warning`.

@@ -44,6 +44,6 @@ start Meshroom. Add a `UiDemo` node, and click one of its buttons. `demo.paint` 
 |---|---|
 | `demo.components` | Every component, in its different states |
 | `demo.square` | Tools, settings and undo |
-| `demo.layers` | An image editor saved in its node: zoom, layers to drag, undo, dialogs, and a job in the background |
+| `demo.layers` | An image editor saved in its node: zoom, layers to drag, undo with its history, dialogs, and a job in the background |
 | `demo.paint` | A painting, which keeps only its new strokes [in its node](../guides/files.md#save-only-what-changed) |
 | `demo.plainWindow` | A window of Qt with its own colors, which only uses some components |

@@ -33,7 +33,8 @@ from tutorial import writeTutorial  # noqa: E402
 # Those that need a click or a shader are in the pictures of the windows, or have none.
 COMPONENTS = ("StatusBar", "BarButton", "BarGroup", "BarSlider", "LevelControl", "SettingRow",
               "ColorField", "TextBox", "NumberBox", "PanelCheckBox", "PanelTitle", "ReorderList",
-              "ImageView", "ToolPanel", "SaveStatus", "TaskProgress", "PathButton", "Theme")
+              "ImageView", "ToolPanel", "SaveStatus", "TaskProgress", "PathButton", "HistoryPanel",
+              "Theme")
 
 
 def savePicture(demo: DemoWindow, name: str, region: QRectF | None = None) -> None:
