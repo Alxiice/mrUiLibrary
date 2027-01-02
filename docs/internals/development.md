@@ -95,8 +95,9 @@ example/venv/Scripts/zensical serve
 
 Then open <http://localhost:8000>. A merge in `main` publishes the site.
 
-Two tests keep the pages right: one runs the code of [Your first editor](../start/firstEditor.md),
-and the other checks that the reference has every component and every Python name.
+Three tests keep the pages right. Two run the code of [Add the library](../start/installation.md)
+and of [Your first editor](../start/firstEditor.md), and the other checks that the reference has
+every component and every Python name.
 
 ### Pictures
 

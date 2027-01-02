@@ -28,7 +28,7 @@ from demo.layers import Backend  # noqa: E402
 from demoWindow import DemoWindow  # noqa: E402
 from fakeChannel import receive  # noqa: E402
 from mrUiLibrary import ErrorCatcher, Session  # noqa: E402
-from tutorial import writeTutorial  # noqa: E402
+from pageCode import writeCode  # noqa: E402
 
 # Those that need a click or a shader are in the pictures of the windows, or have none.
 COMPONENTS = ("StatusBar", "BarButton", "BarGroup", "BarSlider", "LevelControl", "SettingRow",
@@ -77,7 +77,7 @@ def makeWindows() -> None:
 
 def makeTutorial(folder: Path) -> None:
     """Make the picture of the window that the tutorial builds."""
-    writeTutorial(folder)
+    writeCode("firstEditor.md", folder)
     sys.path.insert(0, str(folder))
     from discLib.editor import MAIN_FILE, Backend
     session = Session()
