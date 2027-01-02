@@ -348,18 +348,20 @@ def testEditorThatCannotReloadIsForgotten(editor, monkeypatch):
     assert errors and launcher._editors == []
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Qt finds Python itself on Windows.")
 def testEditorStartsWithThePythonOfThePlugin(editor, monkeypatch, tmp_path):
-    python = tmp_path / "python"
+    isWindows = sys.platform == "win32"
+    python = tmp_path / "venv" / ("Scripts/python.exe" if isWindows else "bin/python")
+    python.parent.mkdir(parents=True)
     python.touch(mode=0o755)
     provider = editor.node.nodeDesc.provider
-    monkeypatch.setattr(provider, "runtimeEnv", {"PATH": str(tmp_path)})
+    # Meshroom gives this folder on Windows too.
+    monkeypatch.setattr(provider, "runtimeEnv", {"PATH": str(tmp_path / "venv" / "bin")})
     programs = []
-    editor.start = lambda program, arguments: programs.append(program)
+    editor.start = lambda program, arguments: programs.append(Path(program))
     editor.launch()
     python.unlink()
     editor.launch()  # Qt reports that it is missing.
-    assert programs == [str(python), "python"]
+    assert programs == [python, Path("python")]
 
 
 def testEditorThatCannotStartIsForgotten(editor, monkeypatch):

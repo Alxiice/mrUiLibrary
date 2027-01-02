@@ -52,8 +52,8 @@ Run these commands at the root of the plugin.
     uv pip install --python venv -r pyproject.toml
     ```
 
-    Use Python 3.11, the version of Meshroom: on Windows, the editor runs with the Python of
-    Meshroom, and only takes the packages from `venv`.
+    Use Python 3.11, the version of Meshroom: on Windows, the nodes are computed with the Python of
+    Meshroom, and only take the packages from `venv`.
 
 4. **Give the library to your nodes.** Put this in the `__init__.py` next to them, in
    `meshroom/<name of the plugin>/`:
