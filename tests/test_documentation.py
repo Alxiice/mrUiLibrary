@@ -5,14 +5,14 @@ from pathlib import Path
 import pytest
 
 import mrUiLibrary
-from tutorial import writeTutorial
+from pageCode import writeCode
 
 LIBRARY = Path(__file__).parents[1]
 REFERENCE = LIBRARY / "docs" / "reference"
 
 
 def testTutorialEditsAndSavesItsDisc(qmlWarnings, tmp_path, monkeypatch):
-    writeTutorial(tmp_path)
+    writeCode("firstEditor.md", tmp_path)
     monkeypatch.syspath_prepend(tmp_path)
     from discLib.editor import MAIN_FILE, Backend, toJson
     session = mrUiLibrary.Session()

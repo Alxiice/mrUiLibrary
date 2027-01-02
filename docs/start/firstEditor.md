@@ -5,7 +5,7 @@ The disc is saved in the node.
 
 ![A window with a disc, its size and its color](../images/firstEditor.png)
 
-It needs four files:
+It needs these files:
 
 ```
 mrDisc/
@@ -15,13 +15,12 @@ mrDisc/
   discLib/
     editor.py        the data and the actions
     Main.qml         the window
-  mrUiLibrary/       the library
   pyproject.toml
-  venv/
+  venv/              the library and Qt
 ```
 
 Start with a new folder named `mrDisc`, and [add the library to it](installation.md). Its
-`__init__.py` is the one of step 4.
+`__init__.py` is the one of step 3.
 
 ## 1. The node
 

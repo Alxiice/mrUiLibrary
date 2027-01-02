@@ -28,6 +28,10 @@ engine = openWindow("Main.qml", nodeLabel="Paint_1")
 app.exec()
 ```
 
+`openWindow` also tells Qt where the components are, so `import MrUiLibrary` needs no other setup.
+With your own engine, or in a code editor, see
+[Load the QML components](../start/installation.md#load-the-qml-components).
+
 !!! warning "Keep `engine` in a variable"
 
     The window closes when this object is deleted.

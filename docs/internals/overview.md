@@ -60,8 +60,8 @@ can be compared with `==`.
 | `testing.py` | Fixtures for the tests of the plugins, and ours |
 | `example/` | The plugin of the demos |
 
-The root of the repository is the Python package. Meshroom only puts the root of a plugin in the
-Python path, where the submodule is.
+The root of the repository is the Python package: `pyproject.toml` says which files a plugin installs,
+in a `mrUiLibrary` folder. The example, the tests and the documentation stay out.
 
 ## The rules
 
@@ -78,8 +78,9 @@ Plugins keep full control of their interface: they call the library, and it neve
 
 | Choice | Reason |
 |---|---|
-| A Git submodule, not a package | Each plugin chooses its version. Two plugins can use different ones in the same Meshroom |
-| `nodeLink` is imported from the package of the node | Otherwise, the plugins would share the first copy that Meshroom loads |
+| A package in the `venv` of each plugin, not a Git submodule | Meshroom installs it with the plugin. The zips that GitHub makes leave the submodules out |
+| The address of a zip, not the one of the Git repository | uv cannot read a repository that uses SHA-256 |
+| `nodeLink` is imported from the package of the node | Otherwise, the plugins would share the first copy that Meshroom loads. Each one has its own version |
 | The work is compared as an object, and only becomes a text at a save | Writing a large JSON at each change would freeze the window |
 | The two processes use a local socket, not the standard input and output | A `print` of the plugin cannot mix with the messages |
 | A message gives the size of its data | The data can have any bytes, so nothing goes through a temporary file |

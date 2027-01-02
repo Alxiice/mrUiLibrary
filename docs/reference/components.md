@@ -1,6 +1,7 @@
 # QML components
 
-Import them with `import MrUiLibrary`. Each one works alone, next to those of Qt.
+Import them with `import MrUiLibrary`. If it is not found, see
+[Load the QML components](../start/installation.md#load-the-qml-components). Each one works alone, next to those of Qt.
 
 The tables list what the library adds. A component also has the properties of the Qt type that it
 extends, such as `enabled` or `width`. To see them all in a window, open the

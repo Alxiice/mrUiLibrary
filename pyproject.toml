@@ -9,12 +9,17 @@ authors = [{ name = "Alice Sonolet" }]
 dependencies = ["PySide6-Essentials>=6.10"]
 
 [dependency-groups]
-dev = ["coverage", "pyright", "pytest", "ruff"]
+dev = ["coverage", "hatchling", "pyright", "pytest", "ruff"]
 docs = ["zensical~=0.1.8"]
 
-[tool.uv]
-# Plugins use the library from its folder, so only the dependencies are installed.
-package = false
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# What a plugin installs: the files of the root go in a "mrUiLibrary" folder.
+[tool.hatch.build.targets.wheel]
+include = ["/*.py", "/nodeLink", "/qml"]
+sources = { "" = "mrUiLibrary" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
