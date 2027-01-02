@@ -2,7 +2,7 @@
 import gc
 
 import pytest
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtGui import QImage
 from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtTest import QTest
@@ -59,6 +59,15 @@ def testWindowKeepsTheObjectsOfItsPropertiesUntilItCloses(openQml):
     gc.collect()
     assert window.title() == "backend"
     # After the test, QML reports an error if the object is deleted before the window.
+
+
+def testWindowIsDeletedWhenTheApplicationStops(app, window):
+    """Otherwise, Python can delete the objects of its properties first, and QML reports errors."""
+    deleted = []
+    window.destroyed.connect(lambda: deleted.append("window"))
+    QTimer.singleShot(0, app.quit)
+    app.exec()
+    assert deleted == ["window"]
 
 
 def testPluginAddsAnImageProviderToTheEngine(qmlWarnings, tmp_path):

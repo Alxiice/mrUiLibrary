@@ -2,7 +2,7 @@
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QCoreApplication, Qt
 from PySide6.QtGui import QWindow
 from PySide6.QtQml import QQmlApplicationEngine, QQmlError
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -38,6 +38,9 @@ def loadWindow(engine: QQmlApplicationEngine, mainFile: str | Path, **properties
     if not engine.rootObjects():
         details = "\n".join(error.toString() for error in errors)
         raise RuntimeError(f"Cannot open '{mainFile}'.\n{details}")
+    # Otherwise, Python could delete the objects of the properties before the window.
+    application: Any = QCoreApplication.instance()
+    application.aboutToQuit.connect(engine.deleteLater)
 
 
 def openWindow(mainFile: str | Path, **properties: Any) -> QQmlApplicationEngine:
