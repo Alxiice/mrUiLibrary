@@ -74,7 +74,9 @@ uv pip install --python venv -r pyproject.toml
 
 ## Release a version
 
-Change the version in `pyproject.toml`, merge it in `main`, then tag it with a `v`, such as `v0.1.0`.
+Change the version in `pyproject.toml`, and say what it contains in `CHANGES.md`. Merge them in
+`main`, then tag it with a `v`, such as `v0.1.0`.
+
 Nothing else is needed: the plugins install the zip that GitHub makes for the tag.
 
 ## On GitHub

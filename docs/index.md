@@ -111,7 +111,3 @@ EditorWindow {
     [install the tools](internals/development.md).
 
 </div>
-
-!!! info "In development"
-
-    The library works, but there is no release yet. Its components can still change.

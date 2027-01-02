@@ -13,8 +13,8 @@ plugins, in QML and Python.
 A plugin with its own editor needs a window, an undo stack, and controls that look like Meshroom.
 mrUiLibrary provides them, so that each plugin only writes what is specific to it.
 
-**Status:** in development. The library has a window, an undo stack, components, and the link between
-the window and its node in Meshroom.
+The library has a window, an undo stack, components, and the link between the window and its node in
+Meshroom. See [what each version contains](CHANGES.md).
 
 ![An image editor made with the library](docs/images/layers.png)
 
