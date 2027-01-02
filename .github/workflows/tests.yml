@@ -19,7 +19,7 @@ defaults:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest  # The tests run on Windows during the development.
+    runs-on: ubuntu-latest
     outputs:
       badges: ${{ steps.badges.outputs.badges }}
     steps:
@@ -55,6 +55,31 @@ jobs:
           qt=$(python -c "import PySide6; print(PySide6.__version__)")
           printf 'badges={"coverage": "%s%%", "meshroom": "%s", "qt": "%s"}\n' \
             "$coverage" "$MESHROOM_VERSION" "$qt" >> "$GITHUB_OUTPUT"
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv venv --python 3.11 example/venv
+      - run: uv pip install --python example/venv -r pyproject.toml --group dev
+
+      - uses: actions/cache@v6
+        id: meshroom
+        with:
+          path: ~/Meshroom-${{ env.MESHROOM_VERSION }}
+          key: Meshroom-${{ env.MESHROOM_VERSION }}-windows-small
+      - name: Download Meshroom, without AliceVision
+        if: steps.meshroom.outputs.cache-hit != 'true'
+        run: |
+          url=https://github.com/alicevision/Meshroom/releases/download/v$MESHROOM_VERSION
+          curl -fsSL "$url/Meshroom-$MESHROOM_VERSION-windows.zip" -o meshroom.zip
+          example/venv/Scripts/python -m zipfile -e meshroom.zip ~  # There is no unzip on Windows.
+
+      - name: Run the tests
+        run: |
+          export MESHROOM_INSTALL_DIR=~/Meshroom-$MESHROOM_VERSION
+          example/venv/Scripts/python -m pytest
 
   # The badges of the README read these values in the "badges" branch, which only has this file.
   badges:

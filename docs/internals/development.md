@@ -55,8 +55,9 @@ example/venv/Scripts/python -m pyright
 
 ## On GitHub
 
-GitHub runs the tests and these checks in each pull request, and after each merge in `main`. It uses
-Linux, and the version of Meshroom written in `.github/workflows/tests.yml`.
+GitHub runs the tests and these checks in each pull request, and after each merge in `main`. The
+tests run on Linux and on Windows, with the version of Meshroom written in
+`.github/workflows/tests.yml`.
 
 ## Documentation
 
