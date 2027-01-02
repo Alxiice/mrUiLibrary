@@ -23,6 +23,7 @@ nav = [
     { "Work in the background" = "guides/background.md" },
     { "Recipes" = "guides/recipes.md" },
     { "Test your plugin" = "guides/testing.md" },
+    { "Publish your plugin" = "guides/publishing.md" },
   ] },
   { "Reference" = [
     { "QML components" = "reference/components.md" },
