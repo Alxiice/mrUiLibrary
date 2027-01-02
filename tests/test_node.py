@@ -1,6 +1,7 @@
 """Tests of the node of the demos in the code of Meshroom. They are skipped without it."""
 import json
 import os
+import sys
 from functools import partial
 from hashlib import sha256
 from pathlib import Path
@@ -103,6 +104,9 @@ def testEachButtonOpensOneWindow(app, node):
         editors = findEditors(app)
         assert [editor.state().name for editor in editors] == ["Running"] * 4
         assert [editor.errors for editor in editors if "Error" in editor.errors] == []
+        # These tests run in the venv of the example.
+        assert {Path(editor.program()).parent for editor in editors} == {
+            Path(sys.executable).parent}
     finally:
         for editor in findEditors(app):
             editor.finished.disconnect()

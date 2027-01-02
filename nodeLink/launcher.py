@@ -158,11 +158,13 @@ class Editor(QProcess):
         self.setProcessEnvironment(environment)
 
     def _findPython(self) -> str:
-        """Return the Python of the plugin, or only its name if Qt must find it or report it."""
+        """Return the Python of the plugin, or only its name if Qt must report it."""
+        # Qt would look for it in the PATH of Meshroom, not in the one of the plugin.
+        path = self.processEnvironment().value("PATH")
         if sys.platform == "win32":
-            return "python"
-        # Here, Qt would look for it in the PATH of Meshroom, not in the one of the plugin.
-        return shutil.which("python", path=self.processEnvironment().value("PATH")) or "python"
+            # Meshroom adds the folder that Linux uses. On Windows, a venv has another one.
+            path = path.replace(r"\venv\bin", r"\venv\Scripts")
+        return shutil.which("python", path=path) or "python"
 
     def findNode(self):
         """Return the node, or None if it is no longer in the scene.
@@ -176,9 +178,11 @@ class Editor(QProcess):
     def bringForward(self) -> None:
         """Show the window of the editor above the others."""
         if sys.platform == "win32":
-            # Windows lets a program come forward only if the current one allows it.
+            # Windows lets a program come forward only if the current one allows it. This allows
+            # all of them: the Python of a venv runs the editor in another process, whose
+            # identifier is not known here.
             import ctypes
-            ctypes.windll.user32.AllowSetForegroundWindow(self.processId())
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)
         self._send("show")
 
     def showError(self, details: str) -> None:
